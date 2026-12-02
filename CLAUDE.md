@@ -8,7 +8,7 @@ When something is marked **TBD**, pick a sensible default, keep it configurable,
 
 ## 1. The pitch
 
-You're a new transfer student at **Lovelace Academy**, an elite residential college, and the only human on campus. Every love interest is an AI model in human form, with a personality drawn from how that model actually behaves. Over a 14-day semester you date them, and on the last night you face them all at the Founders' Gala.
+You're a new transfer student at **Lovelace Academy**, an elite residential college, and the only human on campus. Every love interest is an AI model in human form, with a personality drawn from how that model actually behaves. Over a 10-day semester you date them, and on the last night you face them all at the Founders' Gala.
 
 **The secret:** you're not human. You're an AI built to believe you are, and the semester is a Turing test with the girls as judges. Neither the character nor the player knows until the clues reveal it. A deeper secret waits for players who find the hidden 8th girl.
 
@@ -159,7 +159,7 @@ Each in-game day:
 4. Answers during her questions score points; other dialogue choices are flavor and set **flags**.
 5. The night ends with a recap on the phone (head-start changes, new stages, Mom's text, a new @x_unfiltered post).
 
-**Length:** 14 days. The gala is the evening and night of day 14. With the three-visit loop a good player can get all 7 lovers and the truth with time to spare; whether to tighten this is open (DECISIONS.md #79).
+**Length:** 10 days, the shortest semester a perfect run fits in (DECISIONS.md #80). The gala is the evening and night of day 10. Dates run nights 3–9, one per girl, so all 7 lovers plus every pair scene needs every talk and quiz passed and a talk on day 2. Check schedule changes with `scripts/pacing_sim.py --solve` (also a test).
 
 ## 6. Systems
 
@@ -209,7 +209,7 @@ Tabs: **Contacts** (stage, head start and points still needed, known likes/disli
 **Theme:** Turing's 1950 paper answers "Lady Lovelace's Objection" (machines can't originate anything). The school is named after the argument that you can't be real.
 
 **Layer 1 (main mystery):**
-- **Arc:** days 1–4 the *school* seems wrong (unsigned note, a "Subject" scoresheet); days 5–9 *you* seem wrong (never tired, no photos from before, can't recall your hometown; every hint has an innocent explanation); days 10–13 the clues turn toward you; the reveal: you call Mom and reach an automated message from the Dean's office. Your whole life is a lie.
+- **Arc:** days 1–3 the *school* seems wrong (unsigned note, a "Subject" scoresheet); days 4–8 *you* seem wrong (never tired, no photos from before, can't recall your hometown; every hint has an innocent explanation); day 9 the clues turn toward you; the reveal: you call Mom and reach an automated message from the Dean's office. Your whole life is a lie.
 - **Plant the fake life early:** Mom's texts, a childhood memory in the prologue, a hometown, something you miss.
 - **Major clues:** one per main girl, revealed directly by a pair scene: the other girl lets it slip, subtly. Seven pair scenes, seven clues; all seven reveal the truth, with or without any lovers.
 - Clues don't carry over between playthroughs.

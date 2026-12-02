@@ -21,7 +21,10 @@ Players:
   good     - best answers about 75% of the time, usually picks the right gift
   casual   - random answers and gifts; visits whoever is around
 
-Usage:  .venv/bin/python scripts/pacing_sim.py [--runs N] [--player perfect|good|casual|all] [--log]
+Usage:  .venv/bin/python scripts/pacing_sim.py [--runs N] [--player perfect|good|casual|all] [--log] [--solve]
+
+--solve searches every possible schedule for the shortest semester in which a
+perfect run (every talk and quiz passed) gets all 7 lovers and every pair scene.
 """
 
 import argparse
@@ -220,12 +223,97 @@ def summarize(kind, runs, rules=DEFAULT_RULES):
     print("endings if you tell:", dict(sorted(endings.items(), key=lambda kv: -kv[1])))
 
 
+# ---------------------------------------------------------------------------
+# Exhaustive check: the shortest semester a perfect run fits in (DECISIONS.md #80).
+# "Perfect" = every talk and every quiz passes. Day 1 and day 3 morning are scripted.
+
+def _present(locs, day, slot, heard):
+    """{location: ("pair", pair_id) | ("girls", [ids])} for one slot."""
+    pairs, moved, out = {}, set(), {}
+    usable = [(lid, loc) for lid, loc in locs.items()
+              if loc.get("kind") != "shop" and slot in loc.get("open", SLOTS)]
+    for lid, loc in usable:
+        for m in loc.get("meetups", ()):
+            pid = events.meetup_pair_id(m)
+            if m["slot"] == slot and day in m["days"] and pid not in heard:
+                pairs[lid] = pid
+                moved |= set(m["chars"])
+    for lid, loc in usable:
+        if lid in pairs:
+            out[lid] = ("pair", pairs[lid])
+        else:
+            girls = [c for c in loc.get("schedule", {}).get(slot, ()) if c not in moved]
+            if girls:
+                out[lid] = ("girls", girls)
+    return out
+
+
+def perfect_plan(days, locs=None, ids=None):
+    """A slot-by-slot plan for 7 lovers + every pair scene in `days` days, or None."""
+    from functools import lru_cache
+    locs = locs or LOCS
+    ids = list(ids or IDS)
+    n_pairs = sum(len(loc.get("meetups", ())) for loc in locs.values())
+    gala_slot = DEFAULT_RULES.gala_slot
+
+    def scripted(d, si):
+        return d == 1 or (d == 3 and si == 0)
+
+    def slots_left(day, si):
+        return sum(1 for d in range(day, days + 1) for k in range(NIGHT)
+                   if (d, k) >= (day, si) and not (d == days and k >= gala_slot) and not scripted(d, k))
+
+    @lru_cache(maxsize=None)
+    def go(day, si, heard, friends, lovers, booked, visited):
+        if day == days and si >= gala_slot:
+            return () if len(heard) == n_pairs and len(lovers) == len(ids) else None
+        if si == NIGHT:
+            return go(day + 1, 0, heard, friends, lovers | ({booked} if booked else set()), None, frozenset())
+        need_ask = len(ids) - len(lovers) - (1 if booked else 0)
+        need = (n_pairs - len(heard)) + (len(ids) - len(friends)) + need_ask
+        if need > slots_left(day, si) or need_ask > len(range(day, days)) - (1 if booked else 0):
+            return None
+        nxt = (day, si + 1)
+        if scripted(day, si):
+            return go(*nxt, heard, friends, lovers, booked, visited)
+        opts = []
+        for kind, x in _present(locs, day, SLOTS[si], heard).values():
+            if kind == "pair":
+                opts.append(("pair " + x, heard | {x}, friends, booked, visited))
+                continue
+            for g in x:
+                if g in visited:
+                    continue
+                if g not in friends:
+                    opts.append(("talk " + g, heard, friends | {g}, booked, visited | {g}))
+                elif g not in lovers and booked is None and day < days:
+                    opts.append(("ask " + g, heard, friends, g, visited | {g}))
+        opts.append(("-", heard, friends, booked, visited))
+        for label, h, f, b, v in opts:
+            rest = go(*nxt, h, f, lovers, b, v)
+            if rest is not None:
+                return ((day, SLOTS[si], label),) + rest
+        return None
+
+    return go(1, 0, frozenset(), frozenset(), frozenset(), None, frozenset())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=200)
     ap.add_argument("--player", default="all")
     ap.add_argument("--log", action="store_true", help="print one perfect run slot by slot")
+    ap.add_argument("--solve", action="store_true", help="find the shortest semester a perfect run fits in")
     a = ap.parse_args()
+    if a.solve:
+        for days in range(5, 15):
+            plan = perfect_plan(days)
+            print(f"{days} days: {'possible' if plan else 'impossible'}")
+            if plan:
+                for d, slot, label in plan:
+                    print(f"  day {d:<2} {slot:9} {label}")
+                return
+        return
     if a.log:
         run("perfect", 0, log=True)
         return

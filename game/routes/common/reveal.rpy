@@ -38,5 +38,5 @@ label truth_reveal:
     "Everything you remember from before [SCHOOL_NAME] was written for you. Your whole life is a lie, and you were the only one who believed it."
     "And the girls you've spent the semester with, the ones who laughed at your jokes and held your hand, have been grading you the entire time."
 
-    "The [GALA_NAME] is on day 14. You'll have to decide what to tell them."
+    "The [GALA_NAME] is on day [RULES.semester_days]. You'll have to decide what to tell them."
     return

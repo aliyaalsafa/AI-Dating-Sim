@@ -1,4 +1,4 @@
-## Founders' Gala (CLAUDE.md §7). Day 14, evening and night.
+## Founders' Gala (CLAUDE.md §7). The last day's evening and night.
 ## Lead-in, a greeting from each girl you've met (routes/<cid>/gala_greeting.rpy),
 ## then, if you know the truth, the choice: tell them or say nothing.
 ## Ending conditions: game/sim/endings.py. Endings seen persist across playthroughs.

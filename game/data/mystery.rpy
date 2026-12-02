@@ -82,19 +82,15 @@ init -3 python:
         6: "Mom: Are you eating enough? Don't forget to eat!",
         7: "Mom: So proud of you. ❤",
         8: "Mom: The dog misses you! Your dad says hi.",
-        9: "Mom: Hope your day went well, sweetheart!",
-        10: "Mom: Are you eating enough?",
-        11: "Mom: So proud of you. ❤",
-        12: "Mom: Hope your day went well, sweetheart!",
-        13: "Mom: Call me soon!",
+        9: "Mom: Call me soon!",
     }
     MOM_AFTER_TRUTH = "(No new messages. There never were.)"
 
-    # Small things that don't add up, days 5-9 (CLAUDE.md §6.5). Each has an innocent explanation.
+    # Small things that don't add up, days 4-8 (CLAUDE.md §6.5). Each has an innocent explanation.
     SELF_NOTES = {
-        5: "You realize you haven't been hungry since you arrived. Must be the stress.",
-        6: "You try to remember the name of your street back home. It's right there. It's... it'll come to you.",
-        7: "You scroll back through your camera roll. The first photo is from the day you arrived. Did you get a new phone?",
-        8: "Everyone else looks exhausted after a week of midterms. You feel exactly the same as you did on day one.",
-        9: "Mom has sent the same text three times now. She's probably just busy.",
+        4: "You realize you haven't been hungry since you arrived. Must be the stress.",
+        5: "You try to remember the name of your street back home. It's right there. It's... it'll come to you.",
+        6: "You scroll back through your camera roll. The first photo is from the day you arrived. Did you get a new phone?",
+        7: "Everyone else looks exhausted after a week of midterms. You feel exactly the same as you did on day one.",
+        8: "Mom has sent the same text three times now. She's probably just busy.",
     }

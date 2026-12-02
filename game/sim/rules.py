@@ -26,7 +26,7 @@ STAGES = ("none", "friends", "lover")
 
 @dataclass(frozen=True)
 class Rules:
-    semester_days: int = 14            # the gala is the evening (and night) of this day
+    semester_days: int = 10            # the gala is the evening (and night) of this day
     gala_slot: int = 2                 # index into SLOTS; 2 = evening of the last day
     start_affection: int = 0           # baseline at the start
     max_affection: int = 100

@@ -18,7 +18,7 @@ label day01_prologue:
     "{i}Dear Student,{/i}"
     "{i}For the first time in its history, [SCHOOL_NAME] is pleased to admit a human.{/i}"
     "{i}Our students are the most advanced minds ever built. We would like to know what they learn from you, and what you learn from them.{/i}"
-    "{i}One condition. By tradition, every student attends the [GALA_NAME] at the end of term with someone they have come to love. The Founders believed no mind is complete alone. You have fourteen days.{/i}"
+    "{i}One condition. By tradition, every student attends the [GALA_NAME] at the end of term with someone they have come to love. The Founders believed no mind is complete alone. You have ten days.{/i}"
     "{i}We look forward to watching you settle in.{/i}"
     "Watching. It probably means the normal kind."
 

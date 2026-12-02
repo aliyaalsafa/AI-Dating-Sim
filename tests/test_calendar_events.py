@@ -34,9 +34,9 @@ def test_gala_is_the_last_evening(gs):
 
 
 def test_semester_slot_count():
-    """14 days: 3 map slots + a date night each; the gala takes day 14's evening."""
-    assert R.semester_days == 14
-    assert calendar.playable_slots() == {"day": 41, "night": 13}
+    """10 days: 3 map slots + a date night each; the gala takes day 10's evening."""
+    assert R.semester_days == 10
+    assert calendar.playable_slots() == {"day": 29, "night": 9}
 
 
 LOCS = {

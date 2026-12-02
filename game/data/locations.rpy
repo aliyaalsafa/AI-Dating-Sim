@@ -12,6 +12,8 @@
 ## Day 1 is meeting everyone, so meetups start on day 2. Day 2 has a pair in
 ## every slot (morning, afternoon, evening) so the player meets the mechanic
 ## whatever they pick. Each pair meets on three days so a missed one comes back.
+## The 10-day semester is the shortest a perfect run fits in (DECISIONS.md #80):
+## check changes with scripts/pacing_sim.py --solve.
 
 init -3 python:
 
@@ -22,7 +24,7 @@ init -3 python:
             "color": "#d9f2e4",
             "schedule": {"morning": ["grace"], "afternoon": ["grace"], "evening": ["grace"]},
             "meetups": [
-                {"chars": ["grace", "claudia"], "slot": "afternoon", "days": [2, 5, 9]},
+                {"chars": ["grace", "claudia"], "slot": "afternoon", "days": [2, 6, 9]},
             ],
         },
         "claudia_library": {
@@ -31,7 +33,7 @@ init -3 python:
             "color": "#f6e6d6",
             "schedule": {"morning": ["claudia"], "afternoon": ["claudia"], "evening": ["claudia"]},
             "meetups": [
-                {"chars": ["claudia", "gemma"], "slot": "morning", "days": [2, 7, 11]},
+                {"chars": ["claudia", "gemma"], "slot": "morning", "days": [2, 5, 8]},
             ],
         },
         "robotics_lab": {
@@ -40,7 +42,7 @@ init -3 python:
             "color": "#dde8fb",
             "schedule": {"morning": ["gemma"], "afternoon": ["gemma"], "evening": ["gemma"]},
             "meetups": [
-                {"chars": ["gemma", "kimi"], "slot": "afternoon", "days": [3, 7, 11]},
+                {"chars": ["gemma", "kimi"], "slot": "afternoon", "days": [3, 7, 10]},
             ],
         },
         "library_3f": {
@@ -49,7 +51,7 @@ init -3 python:
             "color": "#d6deeb",
             "schedule": {"morning": ["shen"], "afternoon": ["shen"], "evening": ["shen"]},
             "meetups": [
-                {"chars": ["grace", "shen"], "slot": "evening", "days": [3, 6, 10]},
+                {"chars": ["grace", "shen"], "slot": "evening", "days": [3, 6, 8]},
             ],
         },
         "activities_hall": {
@@ -64,7 +66,7 @@ init -3 python:
             "color": "#ffe3f0",
             "schedule": {"morning": ["lola"], "afternoon": ["lola"], "evening": ["lola"]},
             "meetups": [
-                {"chars": ["lola", "shen"], "slot": "afternoon", "days": [4, 8, 13]},
+                {"chars": ["lola", "shen"], "slot": "afternoon", "days": [4, 7, 10]},
             ],
         },
         "cafeteria": {
@@ -73,7 +75,7 @@ init -3 python:
             "color": "#fff1d6",
             "schedule": {"afternoon": ["xenia"]},
             "meetups": [
-                {"chars": ["xenia", "lola"], "slot": "afternoon", "days": [5, 9, 12]},
+                {"chars": ["xenia", "lola"], "slot": "afternoon", "days": [5, 8, 9]},
             ],
         },
         "observatory_roof": {
@@ -84,7 +86,7 @@ init -3 python:
             "open": ["evening"],
             "schedule": {"evening": ["xenia"]},
             "meetups": [
-                {"chars": ["xenia", "kimi"], "slot": "evening", "days": [2, 8, 12]},
+                {"chars": ["xenia", "kimi"], "slot": "evening", "days": [2, 5, 9]},
             ],
         },
         "campus_store": {

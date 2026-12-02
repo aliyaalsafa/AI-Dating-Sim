@@ -2,7 +2,7 @@
 ##
 ## Morning, afternoon, evening: a scripted ("forced") scene if one is due,
 ## otherwise the campus map. Night: dates only (routes/common/night.rpy).
-## The day ends with the phone recap. Day 14's evening is the gala.
+## The day ends with the phone recap. The last day's evening is the gala.
 
 label start:
     $ gs = sim_state.new_game(CAST.keys(), RULES)
