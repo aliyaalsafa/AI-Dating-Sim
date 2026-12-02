@@ -22,29 +22,26 @@ def earned(state: GameState | None, cast_ids, endings_seen=()) -> set:
 
         if cast_ids and all(f"met_{c}" in flags for c in cast_ids):
             got.add("all_met")
-        if any(f"{c}.opened_up" in flags for c in cast_ids):
-            got.add("opened_up")
-        if cast_ids and all(f"{c}.opened_up" in flags for c in cast_ids):
-            got.add("open_book")
+        if any(chars[c].stage in ("friends", "lover") for c in cast_ids):
+            got.add("first_friend")
+        if any(chars[c].stage == "lover" for c in cast_ids):
+            got.add("first_lover")
         done = [c for c in cast_ids if chars[c].favor_status == "done"]
         if done:
             got.add("first_favor")
         if cast_ids and len(done) == len(cast_ids):
             got.add("all_favors")
-        if any(chars[c].stage in ("girlfriend", "lover") for c in cast_ids):
-            got.add("first_girlfriend")
-        if any(chars[c].stage == "lover" for c in cast_ids):
-            got.add("first_lover")
+        for c in done:
+            got.add(f"favor_{c}")
+        for c in cast_ids:
+            if f"{c}.right_gift" in flags:
+                got.add(f"right_gift_{c}")
         if any(chars[c].dealbreaker_hits > 0 for c in cast_ids):
             got.add("hit_a_nerve")
         if any(chars[c].romance_locked for c in cast_ids):
             got.add("friend_zoned")
-        if clues.known_minors(state) or clues.known_majors(state):
+        if clues.known_majors(state):
             got.add("first_clue")
-        if any("mystery.%s.jailbreak" % c in flags for c in cast_ids):
-            got.add("jailbreak")
-        if any("mystery.%s.crafted" % c in flags for c in cast_ids):
-            got.add("prompt_engineer")
         if clues.TRUTH_FLAG in flags:
             got.add("truth_known")
 

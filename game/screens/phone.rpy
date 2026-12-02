@@ -97,25 +97,30 @@ screen phone_contacts():
                                 background ui_pill("gold" if c.stage == "lover" else "pink")
                                 padding (18, 4, 18, 8)
                                 text STAGE_LABELS[c.stage] size 22 color "#ffffff" outlines OUTLINE_SMALL
-                    $ h = sim_aff.hearts(gs, cid)
-                    use hearts(h)
                     if c.romance_locked:
                         text "Just friends now." size 22 color "#8a7f88" italic True
-                    elif c.stage == "none" and sim_rom.can_date(gs, cid, RULES):
-                        text "She'd say yes to a date. Ask her tonight." size 22 color THEME_HOT italic True
+                    elif c.stage != "lover":
+                        $ togo = sim_rom.points_to_go(gs, CAST, cid, RULES)
+                        $ step = "friends" if c.stage == "none" else "lover"
+                        $ booked = sim_rom.booked_date(gs) == cid
+                        text "Head start: %d. Points still needed to become %s: %d." % (c.affection, step, togo) size 22 color THEME_HOT
+                        if booked:
+                            text "Date tonight!" size 22 color THEME_HOT bold True
+                        elif c.stage == "friends":
+                            text "Visit her to ask her out." size 22 color THEME_HOT italic True
+                        elif not sim_rom.visited_today(gs, cid):
+                            text "Visit her to talk. Answer the way she likes." size 22 color THEME_MUTED italic True
                     for key in sim_rom.FACT_KEYS:
                         $ v = CAST[cid]["favorites"][key]
                         $ v = ", ".join(v) if isinstance(v, list) else v
                         text "%s: %s" % (FACT_LABELS[key], v if key in c.known else "???") size 22 color PHONE_INK
                     $ fs = c.favor_status
-                    if fs == "not_offered":
-                        text "Favor: ???" size 22 color PHONE_INK
-                    elif fs == "active":
-                        text "Favor: " + CAST[cid]["favor"]["desc"] + " (%d days left)" % sim_fav.days_left(gs, cid) size 22 color "#b0306a"
+                    if fs == "active":
+                        text "Favor: " + CAST[cid]["favor"]["desc"] size 22 color "#b0306a"
+                    elif fs == "done":
+                        text "Favor: done" size 22 color PHONE_INK
                     else:
-                        text "Favor: " + fs.capitalize() size 22 color PHONE_INK
-                    if c.stage == "girlfriend":
-                        text "Her special gift: %s (campus store)" % SHOP[CAST[cid]["special_gift"]]["name"] size 22 color THEME_HOT bold True
+                        text "Favor: ???" size 22 color PHONE_INK
 
 
 screen phone_feed():
@@ -137,11 +142,10 @@ screen phone_achievements():
     use achievement_rows
 
 
-## Mystery board: the premise, then per girl her major clue and the hints
-## about her (which pair scene gives each).
+## Mystery board: the premise, then each girl's major clue, and which pair
+## scene gives it away.
 screen phone_case():
     $ found, total = mystery_progress()
-    $ minors = sim_clues.known_minors(gs)
     $ majors = sim_clues.known_majors(gs)
     text MYSTERY["title"] size 32 bold True color PHONE_INK
     text MYSTERY["premise"] size 24 color THEME_MUTED italic True
@@ -154,6 +158,8 @@ screen phone_case():
             text MYSTERY["solution"] size 24 color "#ffffff"
     for cid in MYSTERY["order"]:
         $ major = MYSTERY["major"][cid]
+        $ p = sim_clues.pair_for_clue(MYSTERY, cid)
+        $ other = [x for x in p["chars"] if x != cid][0]
         frame:
             xfill True
             padding (24, 16)
@@ -163,16 +169,8 @@ screen phone_case():
                 hbox:
                     spacing 12
                     use char_chip(cid, 24)
-                    text (major["name"] if cid in majors else "Major clue: ???") size 24 bold True color PHONE_INK yalign 0.5
+                    text (major["name"] if cid in majors else "???") size 24 bold True color PHONE_INK yalign 0.5
                 if cid in majors:
                     text major["text"] size 22 color PHONE_INK italic True
-                for pid in sim_clues.pairs_about(MYSTERY, cid):
-                    $ p = sim_clues.pair_by_id(MYSTERY, pid)
-                    $ other = [x for x in p["chars"] if x != cid][0]
-                    if (pid, cid) in minors:
-                        text "• " + p["hints"][cid] size 22 color PHONE_INK
-                    else:
-                        text "• ??? (overhear %s with %s)" % (cname(cid), cname(other)) size 22 color "#9a8f98"
-                if cid not in majors:
-                    $ ready = sim_clues.can_craft(gs, MYSTERY, cid)
-                    text ("You know enough to ask her the right way." if ready else "Overhear both hints to ask her the right way, or force it out of her.") size 20 color (THEME_HOT if ready else "#9a8f98") italic True
+                else:
+                    text "Overhear %s with %s." % (cname(cid), cname(other)) size 22 color "#9a8f98" italic True

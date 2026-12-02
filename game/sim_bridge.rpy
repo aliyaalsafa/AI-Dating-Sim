@@ -19,7 +19,7 @@ init -2 python:
     from sim.styles import STYLES
 
     SLOT_LABELS = {"morning": "Morning", "afternoon": "Afternoon", "evening": "Evening", "night": "Night"}
-    STAGE_LABELS = {"none": "", "girlfriend": "Girlfriend", "lover": "Lover"}
+    STAGE_LABELS = {"none": "", "friends": "Friends", "lover": "Lover"}
     FACT_LABELS = {"likes": "Likes", "dislikes": "Dislikes", "place": "Favorite place",
                    "item": "Favorite thing", "symbol": "Symbol"}
 
@@ -39,10 +39,14 @@ init -2 python:
         return SLOT_LABELS[SLOTS[store.gs.slot]]
 
     def recap_totals():
+        """{cid: (head-start change, new stage or None)} for tonight's recap."""
         totals = {}
-        for cid, d, _reason in store.gs.day_log:
-            totals[cid] = totals.get(cid, 0) + d
-        return totals
+        for cid, d, reason in store.gs.day_log:
+            delta, stage = totals.get(cid, (0, None))
+            if reason in ("friends", "lover"):
+                stage = reason
+            totals[cid] = (delta + d, stage)
+        return dict((c, v) for c, v in totals.items() if v[0] or v[1])
 
     def cname(cid):
         return CAST_NAMES[cid]["name"]
@@ -52,12 +56,28 @@ init -2 python:
             sfx("affection_up" if delta > 0 else "affection_down")
             renpy.notify("%s  %s%d ♥" % (cname(cid), "+" if delta > 0 else "", delta))
 
-    def choose(cid, base, style=None):
-        """Apply a tagged dialogue choice. Sets `last_delta` for reactions."""
-        before = store.gs.chars[cid].affection
-        store.gs = sim_aff.apply_choice(store.gs, CAST, cid, base, style, RULES)
-        store.last_delta = store.gs.chars[cid].affection - before
-        notify_delta(cid, store.last_delta)
+    def choose(cid, base=0, style=None):
+        """A tagged dialogue choice (CLAUDE.md §6.2, DECISIONS.md #75).
+
+        During her questions (routes/common/romance.rpy) the answer scores
+        points by her affinity for its style. Anywhere else it's flavor: only
+        gifts, pair scenes, favors and deal-breakers move her head start.
+        `base` is kept so existing scenes don't change; it isn't used.
+        """
+        if store.talk_cid != cid:
+            store.last_delta = 0
+            return
+        pts = sim_aff.answer_points(CAST, cid, style, RULES)
+        store.talk_points += pts
+        store.last_delta = pts
+        if pts > 0:
+            sfx("affection_up")
+            renpy.notify("%s liked that  +%d" % (cname(cid), pts))
+        elif pts < 0:
+            sfx("affection_down")
+            renpy.notify("%s didn't like that  %d" % (cname(cid), pts))
+        else:
+            renpy.notify("%s: no reaction  +0" % cname(cid))
 
     def bump(cid, delta, reason=""):
         before = store.gs.chars[cid].affection
@@ -103,8 +123,15 @@ init -2 python:
     def lovers():
         return sim_rom.lovers(store.gs, CAST.keys())
 
-    def special_gift_owner(gid):
-        return next((c for c in CAST if CAST[c]["special_gift"] == gid), None)
+    def shop_order():
+        """Store stock alphabetically, so the list doesn't give away whose gift is whose."""
+        def key(kv):
+            name = kv[1]["name"].lower()
+            for art in ("a ", "an ", "the "):
+                if name.startswith(art):
+                    name = name[len(art):]
+            return name
+        return sorted(SHOP.items(), key=key)
 
     def buy_gift(gid):
         store.gs = sim_gifts.buy(store.gs, SHOP, gid)

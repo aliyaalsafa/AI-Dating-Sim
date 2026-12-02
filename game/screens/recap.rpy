@@ -18,7 +18,7 @@ screen day_recap():
             use heading("Day %d recap" % gs.day, 52)
             if not totals:
                 text "A quiet day. Nobody's feelings changed." size 28 color THEME_MUTED italic True xalign 0.5
-            for cid, d in totals.items():
+            for cid, (d, stage) in totals.items():
                 frame:
                     xfill True
                     background ui_card("card")
@@ -30,8 +30,11 @@ screen day_recap():
                             xalign 1.0
                             yalign 0.5
                             spacing 8
-                            text ("+%d" % d if d >= 0 else "%d" % d) size 34 bold True color (THEME_HOT if d >= 0 else THEME_MUTED) yalign 0.5
-                            add ("gui/theme/heart_small.png" if d >= 0 else "gui/theme/heart_empty.png") yalign 0.5
+                            if stage:
+                                text ("Now: " + STAGE_LABELS[stage]) size 28 bold True color THEME_PLUM yalign 0.5
+                            if d:
+                                text ("head start %+d" % d) size 28 bold True color (THEME_HOT if d > 0 else THEME_MUTED) yalign 0.5
+                                add ("gui/theme/heart_small.png" if d > 0 else "gui/theme/heart_empty.png") yalign 0.5
             # The fake life (CLAUDE.md §6.5): Mom texts every night until you know.
             $ mom_text = MOM_AFTER_TRUTH if sim_clues.knows_truth(gs) else MOM_TEXTS.get(gs.day)
             if mom_text:

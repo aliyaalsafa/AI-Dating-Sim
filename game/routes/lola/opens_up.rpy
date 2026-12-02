@@ -1,6 +1,6 @@
 ## Lola story beat: she opens up (CLAUDE.md §4: she isn't as popular as she
-## thinks, and secretly runs a fake fan account that hypes her posts). The engine
-## calls lola_favor_offer right after this scene.
+## thinks, and secretly runs a fake fan account that hypes her posts). Her favor offer
+## follows (routes/common/romance.rpy).
 ## PLACEHOLDER: all dialogue in this file is placeholder for the owner to rewrite.
 
 label lola_opens_up:
@@ -33,7 +33,6 @@ label lola_opens_up:
     $ set_flag("lola.opened_up")
     $ reveal("lola", "likes")
     "(You learned what Lola likes. Check your phone.)"
-    lola "Hey, um. Since you already know the worst thing about me... could you help me with something? Off-camera?"
 
     hide lola
     with dissolve

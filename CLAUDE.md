@@ -4,7 +4,7 @@ You are building a standalone, shippable dating-sim visual novel. The owner's ch
 
 When something is marked **TBD**, pick a sensible default, keep it configurable, and log it in `DECISIONS.md` instead of blocking. When the owner hasn't decided something, don't invent final story content. Use clearly marked `# PLACEHOLDER:` lines so she can write the real dialogue in her own voice.
 
-> **Status (2026-11-24):** M0–M6 shipped the *first* design (5 girls, 7 days, opens-up/favor/bonus-date/confession, tie-breaker mystery). This brief now describes the **redesign** the owner decided on in the story workshop (DECISIONS.md #54–61). The code still runs the first design until milestones R1–R6 (§8) are built.
+> **Status (2026-12-02):** The game runs the redesign (R1–R4 built) with the owner's three-visit romance loop (DECISIONS.md #75–78). Ada (R5) and the content pass (R6) are not built yet.
 
 ## 1. The pitch
 
@@ -36,7 +36,7 @@ You're a new transfer student at **Lovelace Academy**, an elite residential coll
 │   ├── config_names.rpy    # all display names in one place
 │   ├── characters.rpy      # Character() definitions + signature colors
 │   ├── data/
-│   │   ├── cast.rpy        # likes, style affinities, favorites, gifts, special gift
+│   │   ├── cast.rpy        # likes, style affinities, favorites, gifts, favor, lines
 │   │   ├── locations.rpy   # map locations + who's where per time slot
 │   │   ├── events.rpy      # event registry: requirements, priority, label
 │   │   ├── mystery.rpy     # pair scenes, hints, major clues
@@ -153,28 +153,29 @@ Each in-game day:
 
 1. The calendar advances through **morning → afternoon → evening → night**.
 2. Morning, afternoon and evening: pick a location on the **campus map**.
-   - **One portrait** at a location: time alone with her (hangout, favor step, gift, major-clue ask).
-   - **Two portraits:** a **pair scene**. You overhear or watch them, get a hint about each, and both gain a little affection.
-3. **Night** is for dates only. With no date ready, the night passes quickly (exact content **TBD**).
-4. Dialogue choices change **affection** and set **flags**.
-5. The night ends with a recap on the phone (affection changes, Mom's text, a new @x_unfiltered post).
+   - **One portrait** at a location: time alone with her (free actions: a favor aimed at her, a gift; then her conversation, one a day).
+   - **Two portraits:** a **pair scene**. You overhear them: one girl's slip reveals the other's major clue, and both get a small head start.
+3. **Night** is for dates only (one a night). With no date booked, the night passes quickly.
+4. Answers during her questions score points; other dialogue choices are flavor and set **flags**.
+5. The night ends with a recap on the phone (head-start changes, new stages, Mom's text, a new @x_unfiltered post).
 
-**Length:** 14 days. The gala is the evening and night of day 14. A near-perfect run can get all 7 lovers and the truth, but rarely (scripts/pacing_sim.py; DECISIONS.md #63).
+**Length:** 14 days. The gala is the evening and night of day 14. With the three-visit loop a good player can get all 7 lovers and the truth with time to spare; whether to tighten this is open (DECISIONS.md #79).
 
 ## 6. Systems
 
 ### 6.1 Romance stages
-Each girl has affection 0–100 (start 10) and a stage: **stranger → girlfriend → lover**.
+Each girl has a stage, **stranger → friends → lover**, and a **head start** (0–100, starts at 0). At least 3 visits per girl.
 
-1. **Raise affection** through favors, hangouts, gifts and pair scenes. You start at the opens-up threshold, so your first real visit is her opening up, and she asks her favor in the same scene.
-2. **Night date:** available once affection reaches the date threshold (35, tuned by the pacing simulation). She tests you with questions about her, drawn from likes and favorites you've uncovered (quiz vs minigame **TBD**). Pass = **girlfriend**. Fail = try again another night.
-3. **Special gift:** each girl has one, sold in the store. Giving it to your girlfriend on a daytime visit makes her your **lover**.
+1. **Visit 1: meet her** (day 1, a set scene).
+2. **Visit 2: her questions.** Three of her conversation topics; each answer in a style she likes is +10, neutral 0, disliked −5. Head start + points ≥ 5 + 2×difficulty → **friends**: she opens up and offers her favor. Fail = try again another day.
+3. **Visit 3: ask her out.** The date is that night: a 3-question quiz about her, +10 per right answer (stands in for the date minigame, **TBD**). Head start + points ≥ 3×difficulty → **lover**. Fail = ask again another day.
 
-- **Difficulty scaling:** gains × (11 − difficulty) / 6, rounded, then a pacing multiplier. Tune with the simulation.
-- **Romance lock:** a `romance_locked` flag caps affection below the date threshold. Set by repeated deal-breakers or a jailbreak.
+- **Head start** comes only from gifts (loved +10, liked +4, disliked −5), pair scenes (+5), favors aimed at her (a small loss) and deal-breakers (−10).
+- One conversation per girl per day; one date per night (the first girl you ask); no dates on gala day.
+- **Romance lock:** a second deal-breaker locks her romance.
 
 ### 6.2 Prompt styles (signature mechanic)
-Each choice is tagged with a style; each character's affinity modifies its affection change.
+Each choice is tagged with a style. During her questions (§6.1), her affinity for the style decides the answer: positive = liked, negative = disliked, blank = neutral.
 
 Styles: `structured`, `honest`, `irreverent`, `concise`, `curious`, `warm`, `practical`, `pry`.
 
@@ -191,17 +192,18 @@ Styles: `structured`, `honest`, `irreverent`, `concise`, `curious`, `warm`, `pra
 
 Kimi and Lola's values are proposed defaults. Lola's dislike of `honest` softens once she opens up (**TBD** how).
 
-**Deal-breaker flags** (large drop; repeating sets `romance_locked`): Grace `used_as_homework_help`, Xenia `lectured`, Claudia `manipulated`, Gemma `called_bard`, Shen `compared_to_grace`, Kimi `forgot_what_she_said`, Lola `better_online`.
+**Deal-breaker flags** (−10 head start; a second one sets `romance_locked`): Grace `used_as_homework_help`, Xenia `lectured`, Claudia `manipulated`, Gemma `called_bard`, Shen `compared_to_grace`, Kimi `forgot_what_she_said`, Lola `better_online`.
 
 **UI:** a small style icon on each choice; players can turn icons off in settings.
 
 ### 6.3 Favors and money
-- Favors are the main source of **money** and also raise affection. Two steps, the last one spent with her, with a 3-day deadline; failing costs a little affection.
-- A special gift costs about one favor's pay. Ordinary gifts compete for the same money.
-- **Shopping uses no time slot.** Each girl has loved, liked and disliked gifts.
+- You start with **$80**, enough for four special gifts ($20 each). Ordinary gifts cost $10.
+- **Favors** are optional one-step side quests, offered when she becomes your friend. You do them on a visit to the girl they're about (e.g. Xenia's dare to pull Claudia's hair); each pays $20 and costs that girl a little head start. Gifts for all seven need at least 3 favors.
+- Each girl has **two special gifts** in the store; the store never says whose is whose. Finished favors and right gifts are achievements.
+- **Shopping, gifts and favors use no time slot.**
 
 ### 6.4 Phone
-Tabs: **Contacts** (hearts, stage, known likes/dislikes, favor status, model subtitle), **Feed** (@x_unfiltered), **Case** (clue board, once the mystery starts), **Achievements**. Unknown info shows as `???`. Mom's texts arrive in the nightly recap.
+Tabs: **Contacts** (stage, head start and points still needed, known likes/dislikes, favor status, model subtitle), **Feed** (@x_unfiltered), **Case** (clue board, once the mystery starts), **Achievements**. Unknown info shows as `???`. Mom's texts arrive in the nightly recap.
 
 ### 6.5 Mystery: the secret Turing test
 **Theme:** Turing's 1950 paper answers "Lady Lovelace's Objection" (machines can't originate anything). The school is named after the argument that you can't be real.
@@ -209,11 +211,8 @@ Tabs: **Contacts** (hearts, stage, known likes/dislikes, favor status, model sub
 **Layer 1 (main mystery):**
 - **Arc:** days 1–4 the *school* seems wrong (unsigned note, a "Subject" scoresheet); days 5–9 *you* seem wrong (never tired, no photos from before, can't recall your hometown; every hint has an innocent explanation); days 10–13 the clues turn toward you; the reveal: you call Mom and reach an automated message from the Dean's office. Your whole life is a lie.
 - **Plant the fake life early:** Mom's texts, a childhood memory in the prologue, a hometown, something you miss.
-- **Hints:** from pair scenes (one about each girl in the scene, so two per girl). Hints carry over between playthroughs. "Ask her why you were admitted" appears once you've overheard a hint about her.
-- **Major clues:** one per main girl, taken by asking her alone:
-  - **Well-crafted ask:** needs both hints about her; small affection cost.
-  - **Jailbreak:** always works; large drop and romance lock.
-- **Hints carry over between playthroughs** (canon: each run is a new version of you; your file's version number ticks up).
+- **Major clues:** one per main girl, revealed directly by a pair scene: the other girl lets it slip, subtly. Seven pair scenes, seven clues; all seven reveal the truth, with or without any lovers.
+- Clues don't carry over between playthroughs.
 
 | Girl | Major clue (placeholder) |
 |---|---|
@@ -284,4 +283,4 @@ Every ending's closing dialogue carries a hint toward the 8th girl's puzzle. Imp
 - `game/gui/` images come from the launcher's `generate_gui` **plus** the `gui_images` command. Lint does not catch missing GUI images; they only fail at runtime.
 - Release builds: `scripts/build_release.sh` → `dists/`. Tag `v<config.version>` to publish via `.github/workflows/release.yml`. See RELEASE.md.
 - The Dev button is automatic: it's on from the SDK or when `game/playtest_enabled.txt` exists (created only by pages.yml). Never commit that file.
-- Owner decisions (2026-11-24): title is Lovelace Academy; the player chooses pronouns. The shipped build runs the first design (7 days, 5 girls, tie-breaker mystery; DECISIONS.md #46–53). The redesign in this brief is decided but not built (DECISIONS.md #54–61).
+- Owner decisions (2026-11-24): title is Lovelace Academy; the player chooses pronouns. The game runs the redesign (DECISIONS.md #62) with the three-visit romance loop (#75–78).

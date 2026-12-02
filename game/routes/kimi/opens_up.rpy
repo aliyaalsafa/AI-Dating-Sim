@@ -1,6 +1,6 @@
 ## Kimi story beat: she opens up (CLAUDE.md §4: always ranked third, treated as
-## the free alternative rather than a person). The engine calls kimi_favor_offer
-## right after this scene.
+## the free alternative rather than a person). Her favor offer
+## follows (routes/common/romance.rpy).
 ## PLACEHOLDER: all dialogue in this file is placeholder for the owner to rewrite.
 
 label kimi_opens_up:
@@ -31,7 +31,6 @@ label kimi_opens_up:
     $ set_flag("kimi.opened_up")
     $ reveal("kimi", "likes")
     "(You learned what Kimi likes. Check your phone.)"
-    kimi "Um. Actually. Since you're here, and you're the kind of person who listens... can I ask you for something? Just once?"
 
     hide kimi
     with dissolve

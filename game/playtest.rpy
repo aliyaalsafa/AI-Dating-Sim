@@ -41,22 +41,23 @@ init python:
         store.gs = s
 
     def pt_all_clues():
-        """Know every pair-scene hint (to test well-crafted asks)."""
-        hints = [(p["id"], c) for p in MYSTERY["pairs"] for c in p["chars"]]
-        store.gs = sim_clues.seed_minors(store.gs, hints)
-        renpy.notify("All hints known")
+        """Know every clue but one (the next pair scene you hear triggers the reveal)."""
+        s = sim_state.evolve(store.gs)
+        s.layers.setdefault("clues", {"major": set()})["major"] |= set(MYSTERY["order"][:-1])
+        s.flags.add(sim_clues.STARTED_FLAG)
+        store.gs = s
+        renpy.notify("Six of seven clues known")
 
     def pt_stage(cid, stage):
         s = sim_state.evolve(store.gs)
         s.chars[cid].stage = stage
-        s.chars[cid].affection = max(s.chars[cid].affection, RULES.date_at)
         s.flags.add("met_" + cid)
         store.gs = s
 
     def pt_truth():
         """Find every major clue and know the truth (to test the gala choice)."""
         s = sim_state.evolve(store.gs)
-        s.layers.setdefault("clues", {"minor": set(), "major": set()})["major"] |= set(MYSTERY["order"])
+        s.layers.setdefault("clues", {"major": set()})["major"] |= set(MYSTERY["order"])
         s.flags |= {sim_clues.STARTED_FLAG, sim_clues.TRUTH_FLAG}
         store.gs = s
         renpy.notify("You know the truth")
@@ -88,7 +89,7 @@ screen playtest_tools():
                     textbutton "-10" action Function(pt_affection, cid, -10)
                     textbutton "+10" action Function(pt_affection, cid, 10)
                     textbutton "+25" action Function(pt_affection, cid, 25)
-                    textbutton "GF" action Function(pt_stage, cid, "girlfriend")
+                    textbutton "Friend" action Function(pt_stage, cid, "friends")
                     textbutton "Lover" action Function(pt_stage, cid, "lover")
             null height 10
             hbox:
@@ -98,7 +99,7 @@ screen playtest_tools():
                 textbutton "Skip 2 days" action Function(pt_skip_days, 2)
                 textbutton "Go to gala eve" action Function(pt_to_gala_eve)
                 textbutton "+100 cash" action Function(pt_money, 100)
-                textbutton "All hints" action Function(pt_all_clues)
+                textbutton "6 of 7 clues" action Function(pt_all_clues)
                 textbutton "Know truth" action Function(pt_truth)
             textbutton "Close" xalign 0.5 action Hide("playtest_tools")
 

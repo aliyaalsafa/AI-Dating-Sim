@@ -30,7 +30,7 @@ screen gift_shop():
                 draggable True
                 vbox:
                     spacing 10
-                    for gid, item in SHOP.items():
+                    for gid, item in shop_order():
                         $ owned = gs.inventory.get(gid, 0)
                         frame:
                             xfill True
@@ -55,7 +55,7 @@ screen gift_picker(cid):
     frame:
         xalign 0.5
         yalign 0.5
-        xsize 900
+        xsize 1120
         padding (54, 40, 54, 44)
         background ui_panel("panel")
         vbox:
@@ -67,7 +67,7 @@ screen gift_picker(cid):
             for gid, n in gs.inventory.items():
                 hbox:
                     xalign 0.5
-                    use pill_button("%s  x%d" % (SHOP[gid]["name"], n), Return(gid), "pink", 28, True, 640)
+                    use pill_button("%s  x%d" % (SHOP[gid]["name"], n), Return(gid), "pink", 28, True, 900)
             null height 4
             hbox:
                 xalign 0.5

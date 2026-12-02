@@ -1,5 +1,5 @@
 ## Grace's greeting at the Founders' Gala, before the ending (CLAUDE.md §7).
-## Varies with how things stand: lover, girlfriend, romance-locked, or friendly.
+## Varies with how things stand: lover, friends, romance-locked, or friendly.
 ## PLACEHOLDER: all dialogue in this file is placeholder for the owner to rewrite.
 
 label gala_greeting_grace:
@@ -9,7 +9,7 @@ label gala_greeting_grace:
     if gs.chars["grace"].stage == "lover":
         grace "Hi. Hi! I finished my speech, so now I'm just a person at a party. No agenda. No networking. It's terrifying."
         grace "I'm not going to tell you what I want tonight. I already did. Your move."
-    elif gs.chars["grace"].stage == "girlfriend":
+    elif gs.chars["grace"].stage == "friends":
         grace "You came! Great! I saved you a seat at three different tables, just in case. Redundancy is a best practice."
         grace "That's a lot. I know that's a lot. I wanted options. Optionality!"
     elif gs.chars["grace"].romance_locked:

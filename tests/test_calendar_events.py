@@ -66,7 +66,7 @@ def test_presence_by_slot(gs):
 def test_priority_order(gs):
     # Day 1: only the hangout is eligible.
     assert events.pick_event(EVENTS, gs, LOCS, "lab")["id"] == "hang_gemma"
-    s = affection.add_affection(gs, "gemma", 70)
+    s = affection.add_affection(gs, "gemma", 75)
     assert events.pick_event(EVENTS, s, LOCS, "lab")["id"] == "bonus_gemma"
     s.chars["gemma"].favor_status = "active"
     assert events.pick_event(EVENTS, s, LOCS, "lab")["id"] == "favor_gemma"
@@ -155,23 +155,6 @@ def test_forced_events_play_by_schedule(gs):
 
 def test_forced_events_never_picked_from_map(gs):
     assert events.pick_event(FORCED, gs, LOCS, "lab")["id"] == "loc_event"
-
-
-def test_favor_step_requirement(gs):
-    from sim import favors
-    evs = [
-        {"id": "step0", "label": "x", "kind": "favor", "location": "lab", "chars": ["gemma"],
-         "favor_step": {"gemma": 0}, "once": False},
-        {"id": "step1", "label": "x", "kind": "favor", "location": "lab", "chars": ["gemma"],
-         "favor_step": {"gemma": 1}, "once": False},
-    ]
-    assert events.pick_event(evs, gs, LOCS, "lab") is None         # favor not active
-    s = favors.offer(gs, "gemma")
-    assert events.pick_event(evs, s, LOCS, "lab")["id"] == "step0"
-    s = favors.advance_step(s, "gemma", 2)
-    assert events.pick_event(evs, s, LOCS, "lab")["id"] == "step1"
-    s = favors.advance_step(s, "gemma", 2)
-    assert events.pick_event(evs, s, LOCS, "lab") is None         # done
 
 
 def test_counters(gs):

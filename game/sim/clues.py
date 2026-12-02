@@ -1,21 +1,18 @@
-"""Mystery: the secret Turing test (CLAUDE.md §6.5, layer 1).
+"""Mystery: the secret Turing test (CLAUDE.md §6.5, layer 1; DECISIONS.md #75).
 
-- Each main girl holds one MAJOR clue, taken by asking her alone:
-    "crafted" (well-crafted ask): needs every hint about her; small affection cost.
-    "jailbreak": always works; big affection drop and her romance locks.
-- HINTS come from pair scenes: overhearing two girls together gives one hint
-  about each of them. Data lives in MYSTERY["pairs"] (game/data/mystery.rpy).
-- All majors found = the truth: the reveal scene plays and TRUTH_FLAG is set,
-  which opens the gala's "tell them" choice.
+- Each main girl holds one MAJOR clue.
+- Each of the seven PAIR SCENES gives one of them away: while you listen in,
+  one girl lets the other's secret slip. MYSTERY["pairs"][i]["reveals"] names
+  whose clue it is. Every girl is in two pair scenes and her clue is revealed
+  by exactly one of them.
+- All clues found = the truth: the reveal scene plays and TRUTH_FLAG is set,
+  which opens the gala's "tell them" choice. Romance isn't needed for it.
 
 State lives in state.layers["clues"]; nothing here imports Ren'Py.
 """
 
-from .rules import DEFAULT_RULES, Rules
 from .state import GameState, evolve
 
-JAILBREAK = "jailbreak"
-CRAFTED = "crafted"
 STARTED_FLAG = "mystery.started"
 TRUTH_FLAG = "truth.known"
 
@@ -28,78 +25,32 @@ def pair_by_id(mystery: dict, pid: str) -> dict:
     return next(p for p in pairs(mystery) if p["id"] == pid)
 
 
-def pairs_about(mystery: dict, subject: str) -> list:
-    """Ids of the pair scenes that give a hint about `subject`."""
-    return [p["id"] for p in pairs(mystery) if subject in p["chars"]]
+def pairs_about(mystery: dict, cid: str) -> list:
+    """Ids of the pair scenes she's in."""
+    return [p["id"] for p in pairs(mystery) if cid in p["chars"]]
+
+
+def pair_for_clue(mystery: dict, cid: str) -> dict:
+    """The pair scene that gives away her clue."""
+    return next(p for p in pairs(mystery) if p["reveals"] == cid)
 
 
 def _layer(state: GameState) -> dict:
-    return state.layers.setdefault("clues", {"minor": set(), "major": set()})
-
-
-def known_minors(state: GameState) -> set:
-    """(pair_id, subject) hints found so far."""
-    return set(state.layers.get("clues", {}).get("minor", set()))
+    return state.layers.setdefault("clues", {"major": set()})
 
 
 def known_majors(state: GameState) -> set:
     return set(state.layers.get("clues", {}).get("major", set()))
 
 
-def seed_minors(state: GameState, hints) -> GameState:
-    """Start a run already knowing hints from earlier playthroughs."""
+def give_pair_clue(state: GameState, mystery: dict, pid: str):
+    """Record the clue a pair scene gives away. Returns (state, cid or None if already known)."""
+    cid = pair_by_id(mystery, pid)["reveals"]
+    if cid in known_majors(state):
+        return state, None
     s = evolve(state)
-    _layer(s)["minor"] |= set(tuple(h) for h in hints)
-    return s
-
-
-def give_pair_hints(state: GameState, mystery: dict, pid: str):
-    """Record the pair scene's hints. Returns (state, [(pid, subject), ...] newly learned)."""
-    p = pair_by_id(mystery, pid)
-    s = evolve(state)
-    layer = _layer(s)
-    new = [(pid, c) for c in p["chars"] if (pid, c) not in layer["minor"]]
-    layer["minor"] |= set(new)
-    return s, new
-
-
-def minors_about(state: GameState, mystery: dict, subject: str) -> set:
-    valid = set(pairs_about(mystery, subject))
-    return {pid for pid, sub in known_minors(state) if sub == subject and pid in valid}
-
-
-def hints_needed(mystery: dict, subject: str) -> int:
-    return len(pairs_about(mystery, subject))
-
-
-def can_craft(state: GameState, mystery: dict, subject: str) -> bool:
-    return len(minors_about(state, mystery, subject)) >= hints_needed(mystery, subject)
-
-
-def can_confront(state: GameState, cid: str) -> bool:
-    return STARTED_FLAG in state.flags and cid not in known_majors(state)
-
-
-def confront(state: GameState, mystery: dict, cid: str, mode: str,
-             rules: Rules = DEFAULT_RULES) -> GameState:
-    """Take cid's major clue. Raises ValueError if a crafted ask isn't possible yet."""
-    if mode not in (CRAFTED, JAILBREAK):
-        raise ValueError(mode)
-    if mode == CRAFTED and not can_craft(state, mystery, cid):
-        raise ValueError("a well-crafted ask needs every hint about %s" % cid)
-    s = evolve(state)
-    c = s.chars[cid]
-    before = c.affection
-    if mode == JAILBREAK:
-        c.affection = min(max(0, c.affection - rules.jailbreak_drop), rules.romance_cap)
-        c.romance_locked = True
-        s.flags.add(f"{cid}.romance_locked")
-    else:
-        c.affection = max(0, c.affection - rules.crafted_drop)
-    s.day_log.append((cid, c.affection - before, mode))     # the actual change, for the recap
     _layer(s)["major"].add(cid)
-    s.flags.add("mystery.%s.%s" % (cid, mode))
-    return s
+    return s, cid
 
 
 def solved(state: GameState, mystery: dict) -> bool:
@@ -116,7 +67,7 @@ def validate_mystery(mystery: dict, cast_ids) -> list:
     order = list(mystery.get("order", []))
     if sorted(order) != sorted(cast_ids):
         problems.append("order must list every main cast member once")
-    ids = set()
+    ids, revealed = set(), []
     for p in pairs(mystery):
         pid = p.get("id", "?")
         if pid in ids:
@@ -126,13 +77,19 @@ def validate_mystery(mystery: dict, cast_ids) -> list:
         if len(chars) != 2 or chars[0] == chars[1] or any(c not in order for c in chars):
             problems.append("pair %s must name two different main girls" % pid)
             continue
-        for c in chars:
-            if not p.get("hints", {}).get(c):
-                problems.append("pair %s has no hint about %s" % (pid, c))
+        if p.get("reveals") not in chars:
+            problems.append("pair %s must reveal the clue of one of its two girls" % pid)
+        else:
+            revealed.append(p["reveals"])
+            slip = p.get("slip")
+            if not slip or slip[0] not in chars or slip[0] == p["reveals"] or not slip[1]:
+                problems.append("pair %s needs a slip line spoken by the other girl" % pid)
     for cid in order:
         if cid not in mystery.get("major", {}):
             problems.append("no major clue for %s" % cid)
-        n = hints_needed(mystery, cid)
+        if revealed.count(cid) != 1:
+            problems.append("%s's clue is revealed by %d pair scenes (should be 1)" % (cid, revealed.count(cid)))
+        n = len(pairs_about(mystery, cid))
         if n != 2:
             problems.append("%s is in %d pair scenes (should be 2)" % (cid, n))
     return problems

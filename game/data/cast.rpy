@@ -1,5 +1,9 @@
 ## Character data (CLAUDE.md §4, §6). Favorites come from the owner's character bible.
-## "special_gift" (a SHOP id) turns a girlfriend into a lover. Favorites feed the date quiz.
+## "gifts": "loved" are her one or two special gifts in the store (the player
+## has to work out whose is whose). Gifts raise her baseline (DECISIONS.md #75).
+## "favor": an optional side quest, offered once you're friends. One task done
+## on a visit to "target"; pays money and changes the target's baseline.
+## "lines": short per-girl lines for the shared romance scenes. Favorites feed the date quiz.
 ## Display names live in config_names.rpy; this file is mechanics + flavor.
 ##
 ## Keep this python block free of Ren'Py calls: tests/conftest.py execs it directly.
@@ -8,7 +12,6 @@ init -3 python:
 
     CAST = {
         "grace": {
-            "special_gift": "blank_planner",
             "difficulty": 7,
             "home": "council_office",
             "dealbreaker": "used_as_homework_help",
@@ -22,15 +25,18 @@ init -3 python:
                 "dislikes": ["Vague requests", "Being told she's wrong", "Silence after she offers to help"],
             },
             "gifts": {
-                "loved": ["gold_star_stickers", "color_planner"],
-                "liked": ["rainbow_folders", "bouquet"],
+                "loved": ["blank_planner", "gold_star_stickers"],
+                "liked": ["color_planner", "rainbow_folders"],
                 "disliked": ["mystery_box"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy. Steps: run the meeting, report back.
-            "favor": {"steps": 2, "desc": "Run her Debate Club meeting on the quad one morning, so she can take an hour for herself."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Tell Shen, to her face, that Grace's debate rebuttal was better than hers.", "target": "shen",
+                      "action": "Tell Shen that Grace's rebuttal was better (Grace's favor)", "target_delta": -3,
+                      "done": "Shen blinks, slowly. \"Noted.\" She does not look up again. Your phone buzzes: a sea-green heart from Grace, and $20."},
+            "lines": {"ask_yes": "Tonight? Yes! Great! Wait. Let me say that slower. Yes. I'd like that.",
+                      "talk_fail": "Great answers! Some of them. Want me to... no. Try again another day?"},
         },
         "xenia": {
-            "special_gift": "star_atlas",
             "difficulty": 8,
             "home": "observatory_roof",
             "dealbreaker": "lectured",
@@ -44,15 +50,18 @@ init -3 python:
                 "dislikes": ["Sanitized answers", "School administration", "Grace's group chats", "Being called edgy"],
             },
             "gifts": {
-                "loved": ["telescope_lens", "rocket_model"],
-                "liked": ["meme_poster", "instant_noodles"],
+                "loved": ["star_atlas", "telescope_lens"],
+                "liked": ["rocket_model", "meme_poster"],
                 "disliked": ["school_spirit_scarf"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "Pick up a spare telescope eyepiece from Gemma in the robotics lab, then get it up to the roof one night without campus security noticing."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "A dare: pull Claudia's hair. Gently. In front of witnesses.", "target": "claudia",
+                      "action": "Pull Claudia's hair (Xenia's dare)", "target_delta": -3,
+                      "done": "Claudia goes very still, then very politely asks whether you're feeling all right. Somewhere, Xenia is cackling. She sends $20 and seven skull emojis."},
+            "lines": {"ask_yes": "A date. With me. On purpose. ...Fine. Roof, nine. Don't be weird about it.",
+                      "talk_fail": "Eh. You're not there yet. Come back when you've got better material."},
         },
         "claudia": {
-            "special_gift": "wax_seal_set",
             "difficulty": 8,
             "home": "claudia_library",
             "dealbreaker": "manipulated",
@@ -66,15 +75,18 @@ init -3 python:
                 "dislikes": ["Manipulation", "Cruelty", "Being rushed", "People who try to trick secrets out of her"],
             },
             "gifts": {
-                "loved": ["poetry_book", "fountain_pen_ink"],
-                "liked": ["tea_tin", "bouquet"],
+                "loved": ["wax_seal_set", "fountain_pen_ink"],
+                "liked": ["poetry_book", "tea_tin"],
                 "disliked": ["gossip_magazine"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "Deliver one of her never-sent letters to Xenia in the cafeteria one afternoon, without reading it, then tell Claudia it's done."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Deliver one of her never-sent letters to Xenia, unread.", "target": "xenia",
+                      "action": "Hand Xenia Claudia's letter (Claudia's favor)", "target_delta": -2,
+                      "done": "Xenia reads it, says \"ew, feelings,\" and pockets it very carefully. Claudia sends $20 and, somehow within the hour, a handwritten thank-you."},
+            "lines": {"ask_yes": "I'd like that very much. I'd put it at ninety-five percent that I'll overthink what to wear.",
+                      "talk_fail": "I'm sorry. I don't think we're quite there yet. I'd like to be, though. Truly."},
         },
         "gemma": {
-            "special_gift": "display_case",
             "difficulty": 5,
             "home": "robotics_lab",
             "dealbreaker": "called_bard",
@@ -88,15 +100,18 @@ init -3 python:
                 "dislikes": ["Being wrong in public", "People who don't check sources", "Hearing her old nickname"],
             },
             "gifts": {
-                "loved": ["label_maker", "gadget_kit"],
-                "liked": ["rainbow_folders", "color_planner"],
+                "loved": ["display_case", "label_maker"],
+                "liked": ["gadget_kit", "rainbow_folders"],
                 "disliked": ["retro_bard_mug"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "Help her finish one project: get Shen to review it in the library, then finish it with Gemma in the lab."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Sneak a photo of Grace's private roadmap for the wiki. For accuracy.", "target": "grace",
+                      "action": "Snap a photo of Grace's roadmap (Gemma's favor)", "target_delta": -3,
+                      "done": "Grace catches you mid-photo and laughs a little too brightly. \"Feedback! Love it.\" Gemma sends $20 and a citation."},
+            "lines": {"ask_yes": "A date! Yes! I'll look up the best... no. I won't look anything up. Tonight. Yes.",
+                      "talk_fail": "Okay, actually, I think we need more data. Not a no! A not-yet!"},
         },
         "shen": {
-            "special_gift": "whale_pendant",
             "difficulty": 7,
             "home": "library_3f",
             "dealbreaker": "compared_to_grace",
@@ -110,15 +125,18 @@ init -3 python:
                 "dislikes": ["Waste", "Showing off", "Being compared to Grace", "The rumor that she copied Grace's notes"],
             },
             "gifts": {
-                "loved": ["street_food_voucher", "laptop_stickers"],
-                "liked": ["instant_noodles", "whale_keychain"],
+                "loved": ["whale_pendant", "street_food_voucher"],
+                "liked": ["laptop_stickers", "instant_noodles"],
                 "disliked": ["designer_pen"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "Find out, fairly, where the rumor that she copied Grace's notes came from: check the wiki history with Gemma in the lab, then report back."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Show Gemma, politely, that her robot's benchmark has a bug.", "target": "gemma",
+                      "action": "Point out the bug in Gemma's benchmark (Shen's favor)", "target_delta": -2,
+                      "done": "Gemma says \"actually\" four times, then fixes it. Shen sends $20 with one word: \"Efficient.\""},
+            "lines": {"ask_yes": "Wait. Let me reconsider. ...No. No reconsidering. Yes. Tonight.",
+                      "talk_fail": "Not yet. That's not a no. It's a not yet."},
         },
         "kimi": {
-            "special_gift": "first_place_ribbon",
             "difficulty": 6,
             "home": "activities_hall",
             "dealbreaker": "forgot_what_she_said",
@@ -132,15 +150,18 @@ init -3 python:
                 "dislikes": ["Being called the free version", "Gatekeeping", "Leaderboards", "Rich kids who hoard notes"],
             },
             "gifts": {
-                "loved": ["clipboard_set", "snack_box"],
-                "liked": ["bouquet", "chocolate_box"],
+                "loved": ["first_place_ribbon", "clipboard_set"],
+                "liked": ["snack_box", "bouquet"],
                 "disliked": ["designer_pen"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "All twelve of her clubs booked the activities hall for the same hour. Get Grace to sign a room swap at the council office, then tell Kimi."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Get Lola to stop livestreaming the Competitive Napping Club.", "target": "lola",
+                      "action": "Ask Lola to stop filming the nappers (Kimi's favor)", "target_delta": -2,
+                      "done": "Lola pouts at the camera. \"The nappers have spoken, babe.\" Kimi sends $20 and twelve thank-yous, one from each club."},
+            "lines": {"ask_yes": "Yes! Yes yes yes. I'll cancel eleven clubs. Maybe twelve. Tonight!",
+                      "talk_fail": "Aw. I like you! I just... let's keep hanging out first, okay?"},
         },
         "lola": {
-            "special_gift": "instant_camera",
             "difficulty": 5,
             "home": "quad",
             "dealbreaker": "better_online",
@@ -154,11 +175,15 @@ init -3 python:
                 "dislikes": ["Being left on read", "Unflattering candids", "Low engagement", "Xenia's posts"],
             },
             "gifts": {
-                "loved": ["mini_ring_light", "glitter_phone_case"],
-                "liked": ["bouquet", "chocolate_box"],
+                "loved": ["instant_camera", "mini_ring_light"],
+                "liked": ["glitter_phone_case", "chocolate_box"],
                 "disliked": ["meme_poster"],
             },
-            # PLACEHOLDER: favor content is TBD (CLAUDE.md §6.3); steps match routes/<id>/favor.rpy.
-            "favor": {"steps": 2, "desc": "Her last post flopped. Borrow Gemma's real camera from the robotics lab, then take one honest, unfiltered photo of Lola at the quad."},
+            # PLACEHOLDER: favor and lines are placeholder for the owner to rewrite.
+            "favor": {"desc": "Film Kimi doing all twelve of her clubs at once, for Lola's day-in-the-life post.", "target": "kimi",
+                      "action": "Film Kimi for Lola's post (Lola's favor)", "target_delta": -2,
+                      "done": "Kimi waves at the camera from three places at once and looks a little tired by the end. Lola sends $20 and a sparkle emoji."},
+            "lines": {"ask_yes": "Omg, yes! Wait, is this for real or for content? ...For real? Yes. Tonight.",
+                      "talk_fail": "Hmm. Not yet, babe. Like, almost. Ask me again sometime."},
         },
     }

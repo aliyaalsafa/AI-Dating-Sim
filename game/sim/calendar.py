@@ -4,7 +4,6 @@ Morning, afternoon and evening are spent on the campus map. Night is for
 dates only. The day's recap shows after the night.
 """
 
-from .favors import expire_overdue
 from .rules import DEFAULT_RULES, NIGHT, SLOTS, Rules
 from .state import GameState, evolve
 
@@ -35,8 +34,8 @@ def is_gala_day(state: GameState, rules: Rules = DEFAULT_RULES) -> bool:
 def advance(state: GameState, rules: Rules = DEFAULT_RULES) -> GameState:
     """Move to the next slot; after night, start the next day.
 
-    Starting a new day clears the recap log and daily event limits, and
-    expires overdue favors.
+    Starting a new day clears the recap log and daily limits (including the
+    one-conversation-a-day limit per girl).
     """
     s = evolve(state)
     if s.slot < len(SLOTS) - 1:
@@ -46,7 +45,7 @@ def advance(state: GameState, rules: Rules = DEFAULT_RULES) -> GameState:
     s.slot = 0
     s.day_log = []
     s.seen_today = set()
-    return expire_overdue(s, rules)
+    return s
 
 
 def playable_slots(rules: Rules = DEFAULT_RULES) -> dict:

@@ -1,6 +1,11 @@
-"""Gift shop and gift reactions (CLAUDE.md §6.4)."""
+"""Gift shop and gift reactions (CLAUDE.md §6.3).
 
-from .affection import add_affection, scale_gain
+Gifts raise (or lower) her baseline. Each girl has one or two special gifts
+in the store ("loved"); the player has to work out whose is whose. Giving a
+girl one of hers sets "<id>.right_gift" (an achievement).
+"""
+
+from .affection import add_affection
 from .rules import DEFAULT_RULES, Rules
 from .state import GameState, evolve
 
@@ -13,14 +18,13 @@ def reaction(cast: dict, char_id: str, gift_id: str) -> str:
     return "neutral"
 
 
-def reaction_delta(kind: str, difficulty: int, rules: Rules = DEFAULT_RULES) -> int:
-    base = {
+def reaction_delta(kind: str, rules: Rules = DEFAULT_RULES) -> int:
+    return {
         "loved": rules.gift_loved,
         "liked": rules.gift_liked,
         "neutral": rules.gift_neutral,
         "disliked": rules.gift_disliked,
     }[kind]
-    return scale_gain(base, difficulty)
 
 
 def buy(state: GameState, shop: dict, gift_id: str) -> GameState:
@@ -49,9 +53,10 @@ def give(state: GameState, cast: dict, char_id: str, gift_id: str,
         del s.inventory[gift_id]
     c = s.chars[char_id]
     c.last_gift_day = s.day
+    if kind == "loved":
+        s.flags.add(f"{char_id}.right_gift")
     if kind in ("loved", "liked"):
         c.known.add("likes")
     elif kind == "disliked":
         c.known.add("dislikes")
-    return add_affection(s, char_id, reaction_delta(kind, cast[char_id]["difficulty"], rules),
-                         f"gift_{kind}", rules)
+    return add_affection(s, char_id, reaction_delta(kind, rules), f"gift_{kind}", rules)

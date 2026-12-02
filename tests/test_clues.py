@@ -1,9 +1,8 @@
-"""Mystery: pair-scene hints and major clues (game/sim/clues.py, CLAUDE.md §6.5)."""
+"""Mystery: each pair scene gives away one major clue (game/sim/clues.py, DECISIONS.md #75)."""
 
 import pytest
 
 from sim import clues
-from sim.rules import DEFAULT_RULES as R
 
 
 @pytest.fixture
@@ -11,73 +10,45 @@ def mystery(data):
     return data["MYSTERY"]
 
 
-def started(gs):
-    gs.flags.add(clues.STARTED_FLAG)
-    return gs
-
-
 def test_data_is_valid(mystery, cast):
     assert clues.validate_mystery(mystery, cast.keys()) == []
 
 
-def test_every_girl_is_in_two_pair_scenes(mystery):
-    for cid in mystery["order"]:
-        assert len(clues.pairs_about(mystery, cid)) == 2, cid
+def test_each_clue_comes_from_one_pair_she_is_in(mystery, cast):
+    for cid in cast:
+        p = clues.pair_for_clue(mystery, cid)
+        assert cid in p["chars"]
+        speaker, line = p["slip"]
+        assert speaker in p["chars"] and speaker != cid and line
 
 
-def test_pair_scene_gives_a_hint_about_each_girl(gs, mystery):
-    s, new = clues.give_pair_hints(gs, mystery, "grace_claudia")
-    assert set(new) == {("grace_claudia", "grace"), ("grace_claudia", "claudia")}
-    s, again = clues.give_pair_hints(s, mystery, "grace_claudia")
-    assert again == []
+def test_pair_scene_gives_its_clue_once(gs, mystery):
+    s, cid = clues.give_pair_clue(gs, mystery, "grace_shen")
+    assert cid == "grace" and clues.known_majors(s) == {"grace"}
+    s2, again = clues.give_pair_clue(s, mystery, "grace_shen")
+    assert again is None and s2 is s
 
 
-def test_crafted_needs_both_hints(gs, mystery):
-    s = started(gs)
-    assert not clues.can_craft(s, mystery, "grace")
-    s, _ = clues.give_pair_hints(s, mystery, "grace_claudia")
-    assert not clues.can_craft(s, mystery, "grace")
-    with pytest.raises(ValueError):
-        clues.confront(s, mystery, "grace", clues.CRAFTED)
-    s, _ = clues.give_pair_hints(s, mystery, "grace_shen")
-    assert clues.can_craft(s, mystery, "grace")
-    before = s.chars["grace"].affection
-    s = clues.confront(s, mystery, "grace", clues.CRAFTED)
-    assert s.chars["grace"].affection == before - R.crafted_drop
-    assert not s.chars["grace"].romance_locked
-    assert "grace" in clues.known_majors(s)
-    assert not clues.can_confront(s, "grace")
-
-
-def test_jailbreak_always_works_and_locks(gs, mystery):
-    s = started(gs)
-    s.chars["xenia"].affection = 80
-    s = clues.confront(s, mystery, "xenia", clues.JAILBREAK)
-    c = s.chars["xenia"]
-    assert c.romance_locked
-    assert c.affection == min(80 - R.jailbreak_drop, R.romance_cap)
-    assert s.day_log[-1] == ("xenia", c.affection - 80, clues.JAILBREAK)
-
-
-def test_cannot_ask_before_the_mystery_starts(gs):
-    assert not clues.can_confront(gs, "grace")
-
-
-def test_solved_needs_every_major(gs, mystery):
-    s = started(gs)
-    for cid in mystery["order"][:-1]:
-        s = clues.confront(s, mystery, cid, clues.JAILBREAK)
-    assert not clues.solved(s, mystery)
-    s = clues.confront(s, mystery, mystery["order"][-1], clues.JAILBREAK)
+def test_all_pairs_solve_it_without_romance(gs, mystery):
+    s = gs
+    for p in mystery["pairs"]:
+        assert not clues.solved(s, mystery)
+        s, _ = clues.give_pair_clue(s, mystery, p["id"])
     assert clues.solved(s, mystery)
+    assert all(c.stage == "none" for c in s.chars.values())
 
 
-def test_seeded_hints_carry_over(gs, mystery):
-    s = clues.seed_minors(gs, [("grace_claudia", "grace"), ("grace_shen", "grace")])
-    assert clues.can_craft(s, mystery, "grace")
+def test_validation_catches_bad_data(mystery, cast):
+    bad = dict(mystery, pairs=[dict(p) for p in mystery["pairs"]])
+    bad["pairs"][0]["reveals"] = bad["pairs"][1]["reveals"]
+    assert clues.validate_mystery(bad, cast.keys())
+    bad = dict(mystery, pairs=[dict(p) for p in mystery["pairs"]])
+    p = bad["pairs"][0]
+    p["slip"] = (p["reveals"], "talking about myself")
+    assert clues.validate_mystery(bad, cast.keys())
 
 
-def test_validate_catches_a_girl_in_one_pair(mystery, cast):
-    broken = dict(mystery, pairs=[p for p in mystery["pairs"] if p["id"] != "lola_shen"])
-    problems = clues.validate_mystery(broken, cast.keys())
-    assert any("lola" in p for p in problems) and any("shen" in p for p in problems)
+def test_truth_flag(gs):
+    assert not clues.knows_truth(gs)
+    gs.flags.add(clues.TRUTH_FLAG)
+    assert clues.knows_truth(gs)

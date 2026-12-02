@@ -1,5 +1,5 @@
 ## Claudia's greeting at the Founders' Gala, before the ending (CLAUDE.md §7).
-## Varies with how things stand: lover, girlfriend, romance-locked, or friendly.
+## Varies with how things stand: lover, friends, romance-locked, or friendly.
 ## PLACEHOLDER: all dialogue in this file is placeholder for the owner to rewrite.
 
 label gala_greeting_claudia:
@@ -9,7 +9,7 @@ label gala_greeting_claudia:
     if gs.chars["claudia"].stage == "lover":
         claudia "I wrote you a note for tonight, and then I wrote a second note apologizing for the first one, and then I tore them both up."
         claudia "So I'll just say it plainly, with no confidence interval, which I am told is a thing people do: I'm very glad you're here."
-    elif gs.chars["claudia"].stage == "girlfriend":
+    elif gs.chars["claudia"].stage == "friends":
         claudia "There you are. I want to be careful here, but based on some fairly rigorous observation, I believe at least three people are hoping you'll dance with them tonight."
         claudia "I won't say who. That would be unkind. ...I am certainly one of them. That's all I'll say."
     elif gs.chars["claudia"].romance_locked:

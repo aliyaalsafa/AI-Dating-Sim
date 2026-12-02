@@ -15,7 +15,6 @@ Event specs are plain dicts defined in game/data/events.rpy:
         "requires_flags": [...],          # optional
         "forbids_flags": [...],           # optional
         "favor_status": {"grace": "active"},  # optional
-        "favor_step": {"grace": 0},       # optional: exact step of an active favor
         "once": True,                     # default True except hangouts
         "daily": True,                    # default True for hangouts: once per day per daily_key
         "daily_key": "hangout_grace",     # default: "hangout_<first char>" for hangouts, else id
@@ -111,10 +110,6 @@ def _common_ok(event: dict, state: GameState) -> bool:
         return False
     for cid, status in event.get("favor_status", {}).items():
         if state.chars[cid].favor_status != status:
-            return False
-    for cid, step in event.get("favor_step", {}).items():
-        c = state.chars[cid]
-        if c.favor_status != "active" or c.favor_step != step:
             return False
     return True
 

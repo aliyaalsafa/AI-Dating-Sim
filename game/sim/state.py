@@ -16,15 +16,15 @@ FAVOR_STATUSES = ("not_offered", "active", "done", "failed")
 
 @dataclass
 class CharState:
-    affection: int = 10
+    affection: int = 0                               # baseline: her head start (see affection.py)
     romance_locked: bool = False
     dealbreaker_hits: int = 0
     favor_status: str = "not_offered"
     favor_started_day: int | None = None
-    favor_step: int = 0
+    favor_step: int = 0                              # unused since favors became one task (kept for saves)
     known: set = field(default_factory=set)          # facts revealed on the phone, e.g. {"likes", "place"}
     last_gift_day: int | None = None
-    stage: str = "none"                              # none -> girlfriend (date quiz) -> lover (special gift)
+    stage: str = "none"                              # none -> friends (her questions) -> lover (date quiz)
     dates: int = 0                                   # night dates attempted
 
 

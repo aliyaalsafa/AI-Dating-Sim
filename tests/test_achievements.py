@@ -21,35 +21,34 @@ def test_all_met_needs_everyone(gs, cast):
     assert "all_met" in earned(s, cast.keys())
 
 
-def test_opened_up_and_open_book(gs, cast):
-    s = evolve(gs)
-    s.flags.add("grace.opened_up")
-    got = earned(s, cast.keys())
-    assert "opened_up" in got and "open_book" not in got
-    s.flags |= {c + ".opened_up" for c in cast}
-    assert "open_book" in earned(s, cast.keys())
-
-
 def test_favors(gs, cast):
     s = evolve(gs)
     s.chars["gemma"].favor_status = "done"
     got = earned(s, cast.keys())
     assert "first_favor" in got and "all_favors" not in got
+    assert "favor_gemma" in got and "favor_grace" not in got
     for c in s.chars.values():
         c.favor_status = "done"
     assert "all_favors" in earned(s, cast.keys())
 
 
+def test_right_gifts(gs, cast):
+    s = evolve(gs)
+    s.flags.add("lola.right_gift")
+    got = earned(s, cast.keys())
+    assert "right_gift_lola" in got and "right_gift_kimi" not in got
+
+
 def test_stages_truth_and_bad_news(gs, cast):
     s = evolve(gs)
-    s.chars["shen"].stage = "girlfriend"
+    s.chars["shen"].stage = "friends"
     got = earned(s, cast.keys())
-    assert "first_girlfriend" in got and "first_lover" not in got
+    assert "first_friend" in got and "first_lover" not in got
     s.chars["xenia"].stage = "lover"
     s.chars["claudia"].dealbreaker_hits = 1
     s.chars["gemma"].romance_locked = True
     s.flags.add("truth.known")
-    assert {"first_girlfriend", "first_lover", "hit_a_nerve", "friend_zoned", "truth_known"} <= earned(s, cast.keys())
+    assert {"first_friend", "first_lover", "hit_a_nerve", "friend_zoned", "truth_known"} <= earned(s, cast.keys())
 
 
 def test_ending_achievements(cast):
@@ -70,13 +69,12 @@ def test_endings_progress_ignores_unknown_ids(cast):
 def test_every_earnable_id_is_registered(data, gs, cast):
     s = evolve(gs)
     for c in cast:
-        s.flags |= {"met_" + c, c + ".opened_up"}
+        s.flags |= {"met_" + c, c + ".right_gift"}
         s.chars[c].favor_status = "done"
         s.chars[c].stage = "lover"
         s.chars[c].dealbreaker_hits = 2
         s.chars[c].romance_locked = True
-        s.flags |= {"mystery.%s.jailbreak" % c, "mystery.%s.crafted" % c}
-    s.layers["clues"] = {"minor": {("grace_shen", "grace")}, "major": set(cast)}
+    s.layers["clues"] = {"major": set(cast)}
     s.flags.add("truth.known")
     ids = earned(s, cast.keys(), set(all_ending_ids(cast.keys())))
     assert ids <= set(data["ACHIEVEMENTS"])

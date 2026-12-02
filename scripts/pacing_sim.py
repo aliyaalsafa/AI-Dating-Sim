@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Pacing simulation for the redesign (CLAUDE.md §8 R1).
+"""Pacing simulation (CLAUDE.md §8 R1, DECISIONS.md #63, #75).
 
 Plays whole semesters with a scripted player against the real rules
 (game/sim), the real schedule and event registry (game/data), and an
-approximation of each scene's effect:
+approximation of each scene:
 
-  hangout / opens up / favor offer : one dialogue choice
-  favor step                        : advances the favor; the last one pays
-  pair scene                        : rules.pair_gain for both girls + their hints
-  ask for a major clue              : crafted only (this player never jailbreaks)
-  night date                        : quiz; a known fact is answered right,
-                                      an unknown one is a 1-in-3 guess
+  her questions (visit 2) : three answers; each is in a style she likes with
+                            the player's skill, otherwise neutral or disliked
+  ask her out (visit 3)   : books tonight's date (one date a night)
+  night date              : quiz; a known fact is answered right, an unknown
+                            one is a 1-in-3 guess
+  pair scene              : head start for both girls, a fact about each, and
+                            one major clue
+  favors                  : done on a visit to the target (pays, costs the
+                            target a little)
+  gifts                   : bought and given before a conversation
 
 Players:
-  perfect  - best-style choices, plans around meetups, buys loved gifts
-  good     - best-style choices about two thirds of the time
-  casual   - picks a random style; visits whoever is around
+  perfect  - best answers, knows whose gift is whose, plans around meetups
+  good     - best answers about 75% of the time, usually picks the right gift
+  casual   - random answers and gifts; visits whoever is around
 
-Usage:  .venv/bin/python scripts/pacing_sim.py [--runs N] [--player perfect|good|casual|all]
+Usage:  .venv/bin/python scripts/pacing_sim.py [--runs N] [--player perfect|good|casual|all] [--log]
 """
 
 import argparse
@@ -51,23 +55,19 @@ def load_data():
 D = load_data()
 CAST, LOCS, EVENTS, SHOP, MYSTERY = D["CAST"], D["LOCATIONS"], D["EVENTS"], D["SHOP"], D["MYSTERY"]
 IDS = list(CAST)
+SKILL = {"perfect": 0.95, "good": 0.75, "casual": 0.35}
+GIFT_SENSE = {"perfect": 1.0, "good": 0.7, "casual": 0.0}
 
 
 class Player:
     def __init__(self, kind, rng, rules):
         self.kind, self.rng, self.rules = kind, rng, rules
 
-    def skill(self):
-        return {"perfect": 1.0, "good": 0.67, "casual": 0.0}[self.kind]
-
-    def choice(self, s, cid, base=4):
-        if self.rng.random() < self.skill():
-            aff = max(CAST[cid]["affinities"].values() or [0])
-            style = next((k for k, v in CAST[cid]["affinities"].items() if v == aff), None)
-        else:
-            style = self.rng.choice([None, "structured", "honest", "irreverent", "concise",
-                                     "curious", "warm", "practical", "pry"])
-        return affection.apply_choice(s, CAST, cid, base, style, self.rules)
+    def answer(self):
+        """Points for one of her questions."""
+        if self.rng.random() < SKILL[self.kind]:
+            return self.rules.answer_liked
+        return self.rules.answer_disliked if self.rng.random() < 0.4 else self.rules.answer_neutral
 
 
 def meet_everyone(s):
@@ -76,113 +76,94 @@ def meet_everyone(s):
     return s
 
 
+def later_meetup(s, pair_chars):
+    return any(d > s.day for loc in LOCS.values() for m in loc.get("meetups", ())
+               if sorted(m["chars"]) == sorted(pair_chars) for d in m["days"])
+
+
 def visit_options(s, p):
-    """(score, location, focus, event) for every useful thing to do this slot."""
+    """(score, location, who, what) for every useful thing to do this slot."""
     opts = []
     for lid, loc in LOCS.items():
         if loc.get("kind") == "shop" or not events.is_open(LOCS, lid, s):
             continue
-        here = events.present(LOCS, lid, s)
-        pair = events.pick_event(EVENTS, s, LOCS, lid)
-        if pair and pair["kind"] == "pair":
-            # A careful player takes a pair scene now only if it won't come round again.
-            m = events.meetup_here(LOCS, lid, s)
-            later = [d for loc in LOCS.values() for mm in loc.get("meetups", ())
-                     if mm["chars"] == m and mm["slot"] == SLOTS[s.slot] for d in mm["days"] if d > s.day]
-            opts.append((10 if not later or p.kind != "perfect" else 6.5, lid, None, pair))
+        ev = events.pick_event(EVENTS, s, LOCS, lid)
+        if ev and ev["kind"] == "pair":
+            careful = p.kind == "perfect" and later_meetup(s, ev["chars"])
+            opts.append((6.5 if careful else 10, lid, None, ev))
             continue
-        for who in here or [None]:
-            ev = events.pick_event(EVENTS, s, LOCS, lid, focus=who)
-            if who and clues.can_confront(s, who) and clues.can_craft(s, MYSTERY, who) \
-                    and s.chars[who].stage != "none":
-                opts.append((7, lid, who, {"kind": "confront", "id": "confront_" + who}))
-            if ev is None:
+        for who in events.present(LOCS, lid, s):
+            if romance.visited_today(s, who):
                 continue
-            score = {"favor": 9, "story": 8, "group": 8, "hangout": 3}.get(ev["kind"], 1)
-            if ev["kind"] == "favor":
-                left = favors.days_left(s, ev["route"]) or 0
-                score += (2.5 if left <= 1 else 1) - left / 10            # most urgent first
-            active = sum(1 for c in s.chars.values() if c.favor_status == "active")
-            if ev["id"].endswith("_opens_up") and active >= 2:
-                score = 4                                                 # don't juggle 3 favors
-            if who and ev["kind"] == "hangout":
-                c = s.chars[who]
-                if c.stage == "none" and c.affection < DEFAULT_RULES.date_at:
-                    score += 2 + (c.affection / 100)
-                if romance.can_become_lover(s, CAST, who):
-                    score += 5
-            opts.append((score, lid, who, ev))
+            if romance.can_talk(s, who):
+                opts.append((8, lid, who, "talk"))
+            elif romance.can_ask_out(s, who, p.rules):
+                opts.append((9, lid, who, "ask"))
+            elif favors.pending_for(s, CAST, who):
+                opts.append((3, lid, who, "hang"))
+            else:
+                opts.append((1, lid, who, "hang"))
     return opts
 
 
-def play_event(p, s, ev, who):
+def free_actions(p, s, who):
+    """Favors aimed at her, then a gift."""
     r = p.rules
-    kind = ev["kind"]
-    if kind == "confront":
-        return clues.confront(s, MYSTERY, who, clues.CRAFTED, r)
-    s = events.mark_seen(s, ev)
-    if kind == "pair":
-        a, b = ev["chars"]
-        for c in (a, b):
-            s = affection.add_affection(s, c, affection.scale_gain(r.pair_gain, CAST[c]["difficulty"]), "pair", r)
-        s, _ = clues.give_pair_hints(s, MYSTERY, ev["pair"])
-        for c in (a, b):
-            s, _ = romance.learn_fact(s, c)     # you learn something about each of them
+    for g in favors.pending_for(s, CAST, who):
+        s = favors.complete(s, CAST, g, r)
+    c = s.chars[who]
+    if c.stage == "lover" or c.last_gift_day == s.day:
         return s
-    route = ev.get("route")
-    if kind == "hangout":
-        s = p.choice(s, route)
-        s, _ = romance.learn_fact(s, route)
-    elif ev["id"].endswith("_opens_up"):
-        s = p.choice(s, route)
-        s = evolve(s)
-        s.flags.add(f"{route}.opened_up")
-        s.chars[route].known.add("likes")
-        s = p.choice(s, route, base=2)          # she asks her favor in the same scene
-        s = favors.offer(s, route)
-    elif kind == "favor":
-        steps = CAST[route]["favor"]["steps"]
-        if route in ev.get("chars", ()):
-            s = p.choice(s, route)              # a step spent with her is time together too
-        s = favors.advance_step(s, route, steps, r)
-        if s.chars[route].favor_status == "done":
-            s = affection.add_affection(s, route, affection.scale_gain(r.favor_done_bonus, CAST[route]["difficulty"]), "favor_done", r)
-            s, _ = romance.learn_fact(s, route)
+    if p.rng.random() < GIFT_SENSE[p.kind]:
+        if f"{who}.right_gift" not in s.flags:
+            choices = [g for g in CAST[who]["gifts"]["loved"] if SHOP[g]["price"] <= s.money]
+            if choices:
+                s = gifts.buy(s, SHOP, choices[0])
+                s = gifts.give(s, CAST, who, choices[0], r)
+    elif p.kind == "casual" and p.rng.random() < 0.3:
+        g = p.rng.choice(sorted(SHOP))
+        if SHOP[g]["price"] <= s.money:
+            s = gifts.buy(s, SHOP, g)
+            s = gifts.give(s, CAST, who, g, r)
     return s
 
 
-def shop_and_give(p, s, who):
-    """Free actions on a visit: buy what's needed, give a gift."""
+def accept_favor(s, who):
+    return favors.offer(s, who) if favors.can_offer(s, CAST, who) else s
+
+
+def do(p, s, who, what):
     r = p.rules
-    # Buy special gifts for girlfriends first.
-    for c in IDS:
-        g = CAST[c]["special_gift"]
-        if s.chars[c].stage == "girlfriend" and not s.inventory.get(g) and s.money >= SHOP[g]["price"]:
-            s = gifts.buy(s, SHOP, g)
-    if who is None:
+    if isinstance(what, dict):                       # pair scene
+        s = events.mark_seen(s, what)
+        for c in what["chars"]:
+            s = affection.add_affection(s, c, r.pair_bonus, "pair", r)
+            s, _ = romance.learn_fact(s, c)
+        s, _ = clues.give_pair_clue(s, MYSTERY, what["pair"])
         return s
-    if romance.can_become_lover(s, CAST, who):
-        return romance.give_special(s, CAST, who)
-    # Perfect players spend spare money (beyond a reserve) on loved gifts for the girl they're seeing.
-    if p.kind == "perfect" and s.chars[who].stage == "none" and s.chars[who].last_gift_day != s.day:
-        reserve = SHOP[CAST[who]["special_gift"]]["price"]
-        for g in CAST[who]["gifts"]["loved"]:
-            if s.money - SHOP[g]["price"] >= reserve:
-                s = gifts.buy(s, SHOP, g)
-                s = gifts.give(s, CAST, who, g, r)
-                break
+    s = free_actions(p, s, who)
+    s = romance.mark_visited(s, who)
+    if what == "talk":
+        pts = sum(p.answer() for _ in range(r.talk_questions))
+        s, passed = romance.resolve_talk(s, CAST, who, pts, r)
+        if passed:
+            s, _ = romance.learn_fact(s, who)        # she opens up
+            s = accept_favor(s, who)
+    elif what == "ask":
+        s = accept_favor(s, who)
+        s = romance.ask_out(s, who, r)
+    else:
+        s, _ = romance.learn_fact(s, who)
     return s
 
 
 def night(p, s):
-    r = p.rules
-    cands = romance.date_candidates(s, IDS, r)
-    if not cands:
+    who = romance.booked_date(s)
+    if who is None:
         return s
-    who = max(cands, key=lambda c: (len(s.chars[c].known), s.chars[c].affection))
-    quiz = romance.build_quiz(CAST, who, who, s.chars[who].known, seed=s.day, rules=r)
+    quiz = romance.build_quiz(CAST, who, who, s.chars[who].known, seed=s.day, rules=p.rules)
     correct = sum(1 if q["key"] in s.chars[who].known else (p.rng.random() < 1 / 3) for q in quiz)
-    s, _ = romance.resolve_date(s, CAST, who, correct, r)
+    s, _ = romance.resolve_date(s, CAST, who, correct, p.rules)
     return s
 
 
@@ -190,68 +171,53 @@ def run(kind, seed, rules=DEFAULT_RULES, log=False):
     rng = random.Random(seed)
     p = Player(kind, rng, rules)
     s = meet_everyone(new_game(IDS, rules))
-    timeline = {}
+    used = {"pair": 0, "talk": 0, "ask": 0, "hang": 0, "idle": 0}
     while not calendar.is_gala_day(s, rules):
         scripted = s.day == 1 or (s.day == 3 and s.slot == 0)
         if s.slot == NIGHT:
             s = night(p, s)
         elif not scripted:
             opts = visit_options(s, p)
-            if opts:
+            if not opts:
+                used["idle"] += 1
+            else:
                 if kind == "casual":
-                    _, lid, who, ev = rng.choice(opts)
+                    _, lid, who, what = rng.choice(opts)
                 else:
                     best = max(o[0] for o in opts)
-                    _, lid, who, ev = rng.choice([o for o in opts if o[0] == best])
-                s = shop_and_give(p, s, who)
-                s = play_event(p, s, ev, who)
+                    _, lid, who, what = rng.choice([o for o in opts if o[0] == best])
+                s = do(p, s, who, what)
+                used["pair" if isinstance(what, dict) else what] += 1
                 if log:
-                    print(f"d{s.day} {SLOTS[s.slot]:9} {lid:16} {who or '-':8} {ev['id']}")
+                    label = what["id"] if isinstance(what, dict) else what
+                    print(f"d{s.day:<2} {SLOTS[s.slot]:9} {lid:16} {who or '-':8} {label:20} "
+                          f"${s.money:<3} lovers={len(romance.lovers(s, IDS))} clues={len(clues.known_majors(s))}")
         if clues.solved(s, MYSTERY) and clues.TRUTH_FLAG not in s.flags:
             s = evolve(s)
             s.flags.add(clues.TRUTH_FLAG)
-        if calendar.is_last_slot(s):
-            timeline[s.day] = (len(romance.girlfriends(s, IDS)) + len(romance.lovers(s, IDS)),
-                               len(romance.lovers(s, IDS)), len(clues.known_majors(s)))
         s = calendar.advance(s, rules)
-    return s, timeline
+    return s, used
 
 
 def summarize(kind, runs, rules=DEFAULT_RULES):
-    finals, endings, truth_days, all_lover_days = [], {}, [], []
-    stage_by_day = {}
+    rows, endings = [], {}
     for i in range(runs):
-        s, tl = run(kind, i, rules)
-        lv = len(romance.lovers(s, IDS))
-        finals.append((lv, len(clues.known_majors(s)), s.money,
-                       sum(1 for e in s.seen_events if e.startswith("pair_"))))
+        s, used = run(kind, i, rules)
+        rows.append({"lovers": len(romance.lovers(s, IDS)), "clues": len(clues.known_majors(s)),
+                     "truth": clues.TRUTH_FLAG in s.flags, "favors": len(favors.done(s, IDS)),
+                     "money": s.money, "used": used})
         e = evaluate_ending(s, TELL, IDS, rules)
         endings[e] = endings.get(e, 0) + 1
-        for d, v in tl.items():
-            stage_by_day.setdefault(d, []).append(v)
-        tdays = [d for d, v in tl.items() if v[2] == len(IDS)]
-        if tdays:
-            truth_days.append(min(tdays))
-        ldays = [d for d, v in tl.items() if v[1] == len(IDS)]
-        if ldays:
-            all_lover_days.append(min(ldays))
+    mean = lambda k: statistics.mean(r[k] for r in rows)  # noqa: E731
     print(f"\n=== {kind} player, {runs} runs ===")
-    print("day  dating+  lovers  majors   (averages at end of day)")
-    for d in sorted(stage_by_day):
-        vals = stage_by_day[d]
-        print(f"{d:>3}  {statistics.mean(v[0] for v in vals):6.1f}  {statistics.mean(v[1] for v in vals):6.1f}  "
-              f"{statistics.mean(v[2] for v in vals):6.1f}")
-    print(f"lovers at gala: mean {statistics.mean(f[0] for f in finals):.1f}, "
-          f"min {min(f[0] for f in finals)}, max {max(f[0] for f in finals)}")
-    print(f"majors at gala: mean {statistics.mean(f[1] for f in finals):.1f}")
-    print(f"pair scenes heard: mean {statistics.mean(f[3] for f in finals):.1f} of {len(MYSTERY['pairs'])}, "
-          f"all {len(MYSTERY['pairs'])} in {sum(f[3] == len(MYSTERY['pairs']) for f in finals)}/{runs} runs")
-    print(f"truth found in {len(truth_days)}/{runs} runs" +
-          (f", earliest day {min(truth_days)}" if truth_days else ""))
-    print(f"all 7 lovers in {len(all_lover_days)}/{runs} runs" +
-          (f", earliest day {min(all_lover_days)}" if all_lover_days else ""))
+    print(f"lovers at gala: mean {mean('lovers'):.1f}, min {min(r['lovers'] for r in rows)}, "
+          f"max {max(r['lovers'] for r in rows)}; all 7 in {sum(r['lovers'] == 7 for r in rows)}/{runs}")
+    print(f"clues: mean {mean('clues'):.1f} of {len(MYSTERY['order'])}; truth in {sum(r['truth'] for r in rows)}/{runs}")
+    print(f"truth + all 7 lovers: {sum(r['truth'] and r['lovers'] == 7 for r in rows)}/{runs}")
+    print(f"favors done: mean {mean('favors'):.1f}; money left: mean {mean('money'):.0f}")
+    used = {k: statistics.mean(r["used"][k] for r in rows) for k in rows[0]["used"]}
+    print("day slots used: " + ", ".join(f"{k} {v:.1f}" for k, v in used.items()))
     print("endings if you tell:", dict(sorted(endings.items(), key=lambda kv: -kv[1])))
-    print(f"money left: mean {statistics.mean(f[2] for f in finals):.0f}")
 
 
 def main():

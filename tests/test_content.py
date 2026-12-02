@@ -35,34 +35,17 @@ def test_every_character_has_a_route(data):
     assert set(data["ROUTES"]) == set(data["CAST"])
 
 
-def test_favor_steps_match_cast(data):
-    for cid, route in data["ROUTES"].items():
-        assert len(route["favor_steps"]) == data["CAST"][cid]["favor"]["steps"], cid
-
-
 def test_every_route_has_every_beat(data):
-    """Map events, plus the labels the engine calls by name (CLAUDE.md §6.1)."""
+    """Hangouts, plus the labels the romance loop calls by name (DECISIONS.md #75)."""
     labels = defined_labels()
     for cid in data["CAST"]:
         kinds = {e["kind"] for e in data["EVENTS"] if e.get("route") == cid}
-        assert {"hangout", "story", "favor"} <= kinds, cid
-        assert "%s_opens_up" % cid in {e["id"] for e in data["EVENTS"]}, cid
-        for beat in ("favor_offer", "bonus_date", "confession", "lover"):
+        assert "hangout" in kinds, cid
+        for beat in ("opens_up", "bonus_date", "confession", "hangout"):
             assert "%s_%s" % (cid, beat) in labels, (cid, beat)
-
-
-def test_favors_end_with_her(data):
-    """The last favor step is spent with her, and every favor has two steps."""
-    for cid, route in data["ROUTES"].items():
-        assert len(route["favor_steps"]) == 2, cid
-        assert cid in route["favor_steps"][-1][2], cid
-
-
-def test_every_girl_has_a_special_gift(data):
-    for cid, c in data["CAST"].items():
-        assert data["SHOP"][c["special_gift"]].get("special"), cid
-    specials = [g for g, item in data["SHOP"].items() if item.get("special")]
-    assert sorted(specials) == sorted(c["special_gift"] for c in data["CAST"].values())
+        topics = [l for l in labels if l.startswith(cid + "_topic_")]
+        assert len(topics) >= 3, (cid, "needs three topics for her questions")
+        assert data["CAST"][cid]["lines"]["ask_yes"] and data["CAST"][cid]["lines"]["talk_fail"], cid
 
 
 def test_schedule_is_consistent(data):
@@ -131,7 +114,10 @@ def test_every_achievement_can_be_granted(data):
     """Each achievement is either derived in sim/achievements.py or granted by a scene."""
     sim_src = (GAME / "sim" / "achievements.py").read_text(encoding="utf-8")
     rpy = "\n".join(p.read_text(encoding="utf-8") for p in GAME.rglob("*.rpy"))
+    per_girl = [p for p in ("favor_", "right_gift_") if 'f"%s{c}"' % p in sim_src]
     for aid in data["ACHIEVEMENTS"]:
+        if any(aid.startswith(p) and aid[len(p):] in data["CAST"] for p in per_girl):
+            continue
         assert ('"%s"' % aid in sim_src) or ('grant("%s")' % aid in rpy), aid
 
 

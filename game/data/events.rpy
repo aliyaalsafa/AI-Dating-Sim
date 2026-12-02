@@ -30,92 +30,30 @@ init -3 python:
     ]
 
     # ---------------------------------------------------------------------
-    # Character routes (routes/<id>/). Every route has the same beats:
-    #   hangout (daily; each one teaches you a fact about her) -> opens up
-    #   (she asks her favor at the end of that scene: script.rpy calls
-    #   <id>_favor_offer) -> two favor steps, the last with her (pays money)
-    #   -> night date + quiz (routes/common/night.rpy) -> special gift
-    #   (routes/common/gifts.rpy).
+    # Character routes (routes/<id>/). The romance beats (DECISIONS.md #75)
+    # are driven by her stage in script.rpy, not by events:
+    #   visit 2  her questions: three of her <id>_topic_* conversations
+    #            (routes/common/romance.rpy). Pass -> friends: <id>_opens_up,
+    #            then she offers her favor.
+    #   visit 3  ask her out; the date is that night: <id>_bonus_date, the
+    #            quiz, and on a win <id>_confession (she's your lover).
+    # Hangouts are what you do with her after that (one a day; each teaches
+    # you a fact about her).
     # ---------------------------------------------------------------------
     ROUTES = {
-        "grace": {
-            "hangouts": ["council_office"],
-            "home": "council_office",
-            # Favor steps, in order: (event suffix, location, characters who must be there, slots)
-            "favor_steps": [
-                ("debate", "quad", [], ["morning"]),
-                ("report", "council_office", ["grace"], None),
-            ],
-        },
-        "xenia": {
-            "hangouts": ["cafeteria", "observatory_roof"],
-            "home": "observatory_roof",
-            "favor_steps": [
-                ("pickup", "robotics_lab", ["gemma"], None),
-                ("deliver", "observatory_roof", ["xenia"], None),
-            ],
-        },
-        "claudia": {
-            "hangouts": ["claudia_library"],
-            "home": "claudia_library",
-            "favor_steps": [
-                ("deliver", "cafeteria", ["xenia"], None),
-                ("report", "claudia_library", ["claudia"], None),
-            ],
-        },
-        "gemma": {
-            "hangouts": ["robotics_lab"],
-            "home": "robotics_lab",
-            "favor_steps": [
-                ("review", "library_3f", ["shen"], None),
-                ("finish", "robotics_lab", ["gemma"], None),
-            ],
-        },
-        "shen": {
-            "hangouts": ["library_3f"],
-            "home": "library_3f",
-            "favor_steps": [
-                ("wiki", "robotics_lab", ["gemma"], None),
-                ("report", "library_3f", ["shen"], None),
-            ],
-        },
-        "kimi": {
-            "hangouts": ["activities_hall"],
-            "home": "activities_hall",
-            "favor_steps": [
-                ("swap", "council_office", ["grace"], None),
-                ("report", "activities_hall", ["kimi"], None),
-            ],
-        },
-        "lola": {
-            "hangouts": ["quad"],
-            "home": "quad",
-            "favor_steps": [
-                ("camera", "robotics_lab", ["gemma"], None),
-                ("photo", "quad", ["lola"], None),
-            ],
-        },
+        "grace": {"hangouts": ["council_office"], "home": "council_office"},
+        "xenia": {"hangouts": ["cafeteria", "observatory_roof"], "home": "observatory_roof"},
+        "claudia": {"hangouts": ["claudia_library"], "home": "claudia_library"},
+        "gemma": {"hangouts": ["robotics_lab"], "home": "robotics_lab"},
+        "shen": {"hangouts": ["library_3f"], "home": "library_3f"},
+        "kimi": {"hangouts": ["activities_hall"], "home": "activities_hall"},
+        "lola": {"hangouts": ["quad"], "home": "quad"},
     }
-
-    # Affection threshold for opening up. Keep in step with game/sim/rules.py.
-    OPENS_UP_AT = 15
 
     for _cid, _r in ROUTES.items():
         for _loc in _r["hangouts"]:
             EVENTS.append({"id": "%s_hangout_%s" % (_cid, _loc), "label": "%s_hangout" % _cid,
                            "kind": "hangout", "route": _cid, "location": _loc, "chars": [_cid]})
-        _home = _r["home"]
-        EVENTS += [
-            {"id": "%s_opens_up" % _cid, "label": "%s_opens_up" % _cid, "kind": "story", "route": _cid,
-             "location": _home, "chars": [_cid], "min_affection": {_cid: OPENS_UP_AT}},
-        ]
-        for _i, (_suffix, _loc, _chars, _slots) in enumerate(_r["favor_steps"]):
-            _ev = {"id": "%s_favor_%s" % (_cid, _suffix), "label": "%s_favor_%s" % (_cid, _suffix),
-                   "kind": "favor", "route": _cid, "location": _loc, "chars": list(_chars),
-                   "favor_step": {_cid: _i}, "once": False}
-            if _slots:
-                _ev["slots"] = _slots
-            EVENTS.append(_ev)
 
     # ---------------------------------------------------------------------
     # Pair scenes (routes/common/pairs/). Each plays once, when both girls

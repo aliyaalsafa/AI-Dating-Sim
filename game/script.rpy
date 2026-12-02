@@ -6,7 +6,6 @@
 
 label start:
     $ gs = sim_state.new_game(CAST.keys(), RULES)
-    $ mystery_seed_new_game()
     jump day_loop
 
 
@@ -61,9 +60,11 @@ label day_loop:
 
 
 ## One visit to a map location.
-##   - A pair scene plays if both girls are here and it's unseen.
-##   - Otherwise pick whom to talk to (if more than one), then optionally ask
-##     her about the mystery, give her a gift (free), and play her event.
+##   - A pair scene plays if both girls are here and it's unheard.
+##   - Otherwise pick whom to talk to (if more than one). Free actions first
+##     (favors aimed at her, a gift), then one main conversation with her a
+##     day, by her stage (routes/common/romance.rpy):
+##       stranger -> her questions; friends -> ask her out; lover -> hang out.
 label visit_location(loc):
     $ ev = sim_ev.pick_event(EVENTS, gs, LOCATIONS, loc)
     if ev is not None and ev["kind"] == "pair":
@@ -87,44 +88,31 @@ label visit_location(loc):
 
     $ ev = sim_ev.pick_event(EVENTS, gs, LOCATIONS, loc, focus=who)
     $ scene_music(loc, ev)
+    $ _cn = cname(who)
 
-    if mystery_can_ask(who):
-        $ _act = renpy.display_menu([
-            ("Spend time with %s" % cname(who), "talk"),
-            ("Ask %s why you were admitted" % cname(who), "ask"),
-        ])
-        if _act == "ask":
-            call mystery_confront(who)
-            return
+    call free_actions(who)
 
-    if gs.inventory and has_flag("met_" + who) and gs.chars[who].last_gift_day != gs.day:
-        call offer_gift(who)
+    if sim_rom.visited_today(gs, who):
+        "[_cn] waves, but you've already spent time together today. Maybe tomorrow."
+        return
+    $ gs = sim_rom.mark_visited(gs, who)
 
-    if ev is not None:
+    if sim_rom.can_talk(gs, who):
+        call friend_talk(who)
+    elif gs.chars[who].stage == "friends" and not gs.chars[who].romance_locked:
+        call friends_visit(who, ev)
+    elif ev is not None:
         call play_event(ev)
     else:
-        $ _cn = cname(who)
-        "[_cn] waves, but you've already spent time together today. Maybe tomorrow."
+        "You and [_cn] talk for a while."
+        $ learn_fact(who)
     return
 
 
 ## Plays an event, then the bookkeeping every event shares.
 label play_event(ev):
     $ gs = sim_ev.mark_seen(gs, ev)
-    $ _fav_before = {c: gs.chars[c].favor_status for c in CAST}
     call expression ev["label"] pass (*ev.get("args", []))
-
     if ev["kind"] == "hangout":
         $ learn_fact(ev["route"])
-
-    # She asks her favor at the end of the scene where she opens up.
-    if ev["id"].endswith("_opens_up") and gs.chars[ev["route"]].favor_status == "not_offered":
-        call expression ev["route"] + "_favor_offer"
-
-    $ _done = [c for c in CAST if _fav_before[c] != "done" and gs.chars[c].favor_status == "done"]
-    if _done:
-        $ _cn = cname(_done[0])
-        $ sfx("achievement")
-        "(Favor done. [_cn] paid you $[RULES.favor_pay]. That's enough for something special at the campus store.)"
-        $ learn_fact(_done[0])
     return
