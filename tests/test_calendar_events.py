@@ -221,6 +221,16 @@ def test_meetups_pull_both_girls_together(gs):
     assert events.meetup_here(MEET, "lab", s) == ["gemma", "kimi"]
 
 
+def test_a_heard_pair_stops_meeting(gs):
+    """Once you've overheard a pair, later meetup days leave both girls at home."""
+    s = calendar.advance(gs)
+    s.day = 3
+    s.seen_events.add("pair_gemma_kimi")
+    assert events.present(MEET, "lab", s) == ["gemma"]
+    assert events.present(MEET, "hall", s) == ["kimi"]
+    assert events.meetup_here(MEET, "lab", s) is None
+
+
 def test_focus_limits_the_pick(gs):
     evs = [
         {"id": "h_gemma", "label": "x", "kind": "hangout", "location": "lab", "chars": ["gemma"]},

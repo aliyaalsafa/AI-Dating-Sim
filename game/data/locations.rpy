@@ -6,6 +6,7 @@
 ## "meetups":  pair scenes. On the listed days, in that slot, both characters
 ##             are here instead of where their schedule puts them. The pairs and
 ##             their hints are in data/mystery.rpy; the scenes in routes/common/pairs/.
+##             Once the pair scene is heard, its later meetup days are skipped.
 ## "kind":     "shop" opens the store instead of an event.
 ##
 ## Day 1 is meeting everyone, so meetups start on day 2. Day 2 has a pair in

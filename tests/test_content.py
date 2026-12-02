@@ -82,6 +82,15 @@ def test_every_pair_scene_meets_and_has_a_scene(data):
         assert 'call pair_done("%s")' % p["id"] in text, p["id"]
 
 
+def test_every_meetup_names_a_real_pair(data):
+    """A meetup is skipped once its pair scene is heard, so its pair id must match."""
+    from sim.events import meetup_pair_id
+    pair_ids = {p["id"] for p in data["MYSTERY"]["pairs"]}
+    for loc in data["LOCATIONS"].values():
+        for m in loc.get("meetups", ()):
+            assert meetup_pair_id(m) in pair_ids, m["chars"]
+
+
 def test_mom_texts_cover_the_semester(data):
     from sim.rules import DEFAULT_RULES as R
     assert set(range(1, R.semester_days)) <= set(data["MOM_TEXTS"])

@@ -223,7 +223,8 @@ def summarize(kind, runs, rules=DEFAULT_RULES):
     for i in range(runs):
         s, tl = run(kind, i, rules)
         lv = len(romance.lovers(s, IDS))
-        finals.append((lv, len(clues.known_majors(s)), s.money))
+        finals.append((lv, len(clues.known_majors(s)), s.money,
+                       sum(1 for e in s.seen_events if e.startswith("pair_"))))
         e = evaluate_ending(s, TELL, IDS, rules)
         endings[e] = endings.get(e, 0) + 1
         for d, v in tl.items():
@@ -243,6 +244,8 @@ def summarize(kind, runs, rules=DEFAULT_RULES):
     print(f"lovers at gala: mean {statistics.mean(f[0] for f in finals):.1f}, "
           f"min {min(f[0] for f in finals)}, max {max(f[0] for f in finals)}")
     print(f"majors at gala: mean {statistics.mean(f[1] for f in finals):.1f}")
+    print(f"pair scenes heard: mean {statistics.mean(f[3] for f in finals):.1f} of {len(MYSTERY['pairs'])}, "
+          f"all {len(MYSTERY['pairs'])} in {sum(f[3] == len(MYSTERY['pairs']) for f in finals)}/{runs} runs")
     print(f"truth found in {len(truth_days)}/{runs} runs" +
           (f", earliest day {min(truth_days)}" if truth_days else ""))
     print(f"all 7 lovers in {len(all_lover_days)}/{runs} runs" +

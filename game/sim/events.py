@@ -35,12 +35,14 @@ def present(locations: dict, location_id: str, state: GameState) -> list:
 
     A location's "schedule" is the same every day. "meetups" (pair scenes) pull
     two characters to one location on listed days, overriding their schedules.
+    Once you've overheard that pair, the pair is exhausted: later meetup days
+    no longer pull them, and each is back on her usual schedule.
     """
     slot = SLOTS[state.slot]
     pulled, extra = set(), []
     for lid, loc in locations.items():
         for m in loc.get("meetups", ()):
-            if m["slot"] == slot and state.day in m["days"]:
+            if _meetup_active(m, state, slot):
                 pulled.update(m["chars"])
                 if lid == location_id:
                     extra += [c for c in m["chars"] if c not in extra]
@@ -52,9 +54,19 @@ def meetup_here(locations: dict, location_id: str, state: GameState):
     """The pair meeting at this location right now, as a list of two ids, or None."""
     slot = SLOTS[state.slot]
     for m in locations[location_id].get("meetups", ()):
-        if m["slot"] == slot and state.day in m["days"]:
+        if _meetup_active(m, state, slot):
             return list(m["chars"])
     return None
+
+
+def meetup_pair_id(meetup: dict) -> str:
+    """The pair scene a meetup is for (data/mystery.rpy ids, e.g. "grace_claudia")."""
+    return meetup.get("pair", "_".join(meetup["chars"]))
+
+
+def _meetup_active(meetup: dict, state: GameState, slot: str) -> bool:
+    return (meetup["slot"] == slot and state.day in meetup["days"]
+            and "pair_" + meetup_pair_id(meetup) not in state.seen_events)
 
 
 def is_open(locations: dict, location_id: str, state: GameState) -> bool:
