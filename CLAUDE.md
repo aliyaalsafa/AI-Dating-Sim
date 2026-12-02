@@ -282,5 +282,6 @@ Every ending's closing dialogue carries a hint toward the 8th girl's puzzle. Imp
 - Web build: `renpy.sh launcher web_build <repo> --destination web-build`
 - `game/gui/` images come from the launcher's `generate_gui` **plus** the `gui_images` command. Lint does not catch missing GUI images; they only fail at runtime.
 - Release builds: `scripts/build_release.sh` → `dists/`. Tag `v<config.version>` to publish via `.github/workflows/release.yml`. See RELEASE.md.
+- Dialogue scripts for the owner: `python3 scripts/export_script.py` writes `docs/script/` (one file per girl, pair scenes, shared scenes). Re-run after dialogue changes; the game reads only the `.rpy` files.
 - The Dev button is automatic: it's on from the SDK or when `game/playtest_enabled.txt` exists (created only by pages.yml). Never commit that file.
 - Owner decisions (2026-11-24): title is Lovelace Academy; the player chooses pronouns. The game runs the redesign (DECISIONS.md #62) with the three-visit romance loop (#75–78).
